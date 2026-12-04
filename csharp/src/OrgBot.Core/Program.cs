@@ -47,6 +47,9 @@ builder.Services.AddSingleton(_ => new DiscordSocketClient(new DiscordSocketConf
     AlwaysDownloadUsers = true,
     MessageCacheSize = 100,
     LogLevel = LogSeverity.Info,
+    // Discord.Net ignores HTTPS_PROXY unless told to; honour it so the bot runs on hosts that must go through a proxy.
+    RestClientProvider = Discord.Net.Rest.DefaultRestClientProvider.Create(useProxy: HasProxy()),
+    WebSocketProvider = Discord.Net.WebSockets.DefaultWebSocketProvider.Create(HasProxy() ? System.Net.Http.HttpClient.DefaultProxy : null),
 }));
 builder.Services.AddSingleton(sp => new InteractionService(
     sp.GetRequiredService<DiscordSocketClient>().Rest,
@@ -148,6 +151,9 @@ static string ResolveModuleDirectory(string configured, string contentRoot)
     var fromContentRoot = Path.GetFullPath(configured, contentRoot);
     return Directory.Exists(fromContentRoot) ? fromContentRoot : Path.GetFullPath(configured, AppContext.BaseDirectory);
 }
+
+static bool HasProxy() =>
+    !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("HTTPS_PROXY") ?? Environment.GetEnvironmentVariable("https_proxy"));
 
 /// <summary>Exposed so integration tests can host the app.</summary>
 public partial class Program;
