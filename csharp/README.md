@@ -211,7 +211,7 @@ The backend for the in-game overlay app. It mirrors Discord permissions, so memb
 | `GET /overlay/api/voice` | Voice channels and who's in them (with mute/deafen). |
 | `GET /overlay/ws?access_token=...` | WebSocket of `{ "type", "data" }` frames: `hello`, `message.created`, `message.updated`, `message.deleted`, `voice.updated`, `org.event` (anything from the event bus). Send `{"type":"ping"}` for `pong`. |
 
-Who is *speaking* isn't visible to bots. The overlay app gets that from the member's own Discord client through local RPC.
+Who is *speaking* isn't visible to bots, so the overlay shows who is in each channel but not who is talking.
 
 ### Member sign-in (core)
 1. The overlay app opens `/auth/login?redirect=http://127.0.0.1:<port>/done` in the browser.
@@ -221,6 +221,33 @@ Who is *speaking* isn't visible to bots. The overlay app gets that from the memb
 
 Tokens last 7 days (`Auth:TokenLifetime`). Redirects are limited to loopback addresses by default (`Auth:AllowedAppRedirects`).
 
+## The overlay app (`src/OrgBot.Overlay`)
+
+A see-through window that sits on top of Star Citizen. Run the game in **Borderless** mode, or the game draws over it.
+
+- **Comms:** pick a channel, read it live and reply. Replies appear in Discord under your own name. Unread counts are on
+  the tab, and a pop-up and a chime come when someone @mentions you. Press 🔔 on a channel to get a pop-up for every message.
+- **Voice:** who is in which voice channel, with mute and deafen. Audio stays in Discord.
+- **Jobs:** open jobs and events, with Join and Leave buttons. Jobs above your level say so.
+- **Me:** your level and progress, Org Credits, reputation, IOUs owed to you, stocks, and the org treasury.
+- **F10** switches between *click-through* (the mouse goes to the game) and *interactive* (use the overlay). Drag the
+  header to move it, the corner to resize it, and **GLASS − / +** to make it more or less see-through.
+- Tabs for features the org has switched off are hidden, and appear as soon as an admin switches them on.
+
+**Sign-in:** enter the bot's address and press **Sign in with Discord**. The browser opens, you approve, and the overlay
+remembers you for 7 days. The token is stored encrypted for your Windows user, in `%APPDATA%\OrgBotOverlay\settings.json`.
+For sign-in to work, the bot needs `Auth:ClientId`, `Auth:ClientSecret` and `Auth:RedirectUri` set, and it must be reachable
+from members' PCs (`Urls`, normally behind HTTPS).
+
+**Build it for members:**
+
+```bash
+dotnet publish src/OrgBot.Overlay -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o out/overlay
+```
+
+That makes one `OrgBotOverlay.exe` that runs without .NET installed. Everything that isn't drawing (the API client, sign-in,
+the live feed with automatic reconnects, and the overlay's state) lives in `src/OrgBot.Overlay.Client` and is covered by tests.
+
 ## Tests
 
 ```bash
@@ -228,14 +255,12 @@ cd csharp && dotnet test
 ```
 
 The tests cover add-on loading, isolation, dependencies and switching on/off; settings; sign-in tokens; the job and payout rules;
-the treasury; which buttons each screen shows to whom; that every button and form has a handler; and a full boot of the host
-that loads the real add-on folders and talks to the overlay WebSocket.
+the treasury, IOUs, accounts and stocks; which buttons each screen shows to whom; that every button and form has a handler; a full
+boot of the host that loads the real add-on folders and talks to the overlay WebSocket; and the overlay app's client (its state,
+sign-in, saved settings, and a live session against the real host).
 
 ## Status compared with the Python bot
 
-This is a fresh C# base. Done as add-ons so far: the job board (post, crew, complete, approve, cancel) with treasury payouts,
-and the treasury with history and member earnings. Not yet carried over:
-- bonds (the Python bot issues an IOU when the treasury can't cover a payout; here the payout waits until there's money)
-- event jobs with attendance, account/rep/levels, stocks, cash-outs, and the setup wizard
-
-The Python bot in the repository root is unchanged.
+Everything from the Python bot has been carried over as add-ons, each of which can be switched off:
+jobs and event jobs with attendance, the treasury, IOUs (bonds), accounts with reputation, levels, tiers and tier roles,
+stocks with cash-outs, and the setup check (Admin → **Health check** → **Fix it for me**). The overlay app is new.

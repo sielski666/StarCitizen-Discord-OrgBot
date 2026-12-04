@@ -1,0 +1,312 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:OrgBot.Overlay.ViewModels"
+        x:Class="OrgBot.Overlay.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="OrgBot Overlay"
+        Width="420" Height="620" MinWidth="340" MinHeight="380"
+        SystemDecorations="None"
+        Topmost="True"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        CanResize="True">
+
+  <Border Background="{StaticResource HudBg}" BorderBrush="{StaticResource HudLineHi}" BorderThickness="1">
+    <Grid RowDefinitions="Auto,*,Auto">
+
+      <!-- Header: drag to move -->
+      <Border Grid.Row="0" Name="Header" Background="#661C3346" Padding="10,0,4,0" Height="34"
+              BorderBrush="{StaticResource HudLine}" BorderThickness="0,0,0,1">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">
+          <TextBlock Grid.Column="0" Text="◢ ORG COMMS" FontWeight="Bold" LetterSpacing="2" FontSize="12"
+                     Foreground="{StaticResource HudAccent}" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" Margin="12,0,0,0" VerticalAlignment="Center">
+            <Ellipse Width="7" Height="7" Fill="{StaticResource HudGood}" IsVisible="{Binding IsLive}" />
+            <Ellipse Width="7" Height="7" Fill="{StaticResource HudAmber}" IsVisible="{Binding !IsLive}" />
+            <TextBlock Classes="kicker" Text="{Binding Status}" />
+          </StackPanel>
+          <TextBlock Grid.Column="3" Classes="dim" Text="{Binding Who}" VerticalAlignment="Center" Margin="0,0,6,0" />
+          <Button Grid.Column="4" Classes="icon" Content="⟳" ToolTip.Tip="Reload everything" Command="{Binding RefreshCommand}"
+                  IsVisible="{Binding SignedIn}" />
+          <StackPanel Grid.Column="5" Orientation="Horizontal">
+            <Button Classes="icon" Content="—" ToolTip.Tip="Minimise" Name="MinimiseButton" />
+            <Button Classes="icon" Content="✕" ToolTip.Tip="Close the overlay" Name="CloseButton" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Panel Grid.Row="1">
+
+        <!-- Sign in -->
+        <Border Classes="panel" IsVisible="{Binding ShowLogin}" Margin="24" VerticalAlignment="Center" Padding="22">
+          <Panel>
+            <Border Classes="tick" Margin="-22,-22,0,0" />
+            <StackPanel Spacing="12">
+              <TextBlock Classes="kicker" Text="ORGBOT OVERLAY" />
+              <TextBlock Classes="title" Text="Sign in with your Discord account" TextWrapping="Wrap" />
+              <TextBlock Classes="dim" TextWrapping="Wrap"
+                         Text="Your org's channels, voice, jobs and account, on top of the game. Enter the bot's address (your admin has it)." />
+              <TextBox Text="{Binding ServerUrl}" Watermark="Bot address, e.g. orgbot.example.com" />
+              <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                      Content="SIGN IN WITH DISCORD" Command="{Binding SignInCommand}" />
+              <TextBlock Classes="amber" FontSize="12" TextWrapping="Wrap" Text="{Binding LoginMessage}"
+                         IsVisible="{Binding LoginMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <Border BorderBrush="{StaticResource HudLine}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                <TextBlock Classes="dim" TextWrapping="Wrap"
+                           Text="Tip: run Star Citizen in Borderless mode so the overlay shows on top. Press F10 to switch between clicking the game and using the overlay." />
+              </Border>
+            </StackPanel>
+          </Panel>
+        </Border>
+
+        <!-- Signed in: tabs down the side -->
+        <TabControl IsVisible="{Binding SignedIn}" TabStripPlacement="Left" SelectedIndex="{Binding Tab}">
+
+          <TabItem IsVisible="{Binding HasComms}">
+            <TabItem.Header>
+              <Panel>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Classes="glyph" Text="✉" />
+                  <TextBlock Classes="label" Text="COMMS" />
+                </StackPanel>
+                <Border Classes="badge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
+                        IsVisible="{Binding UnreadBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <TextBlock Text="{Binding UnreadBadge}" />
+                </Border>
+              </Panel>
+            </TabItem.Header>
+
+            <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="8,8,8,8">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <ComboBox ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedChannel}"
+                          PlaceholderText="Pick a channel" MaxDropDownHeight="420">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ChannelItem">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                        <Border Grid.Column="1" Classes="badge" Margin="6,0,0,0" IsVisible="{Binding HasUnread}">
+                          <TextBlock Text="{Binding Unread}" />
+                        </Border>
+                      </Grid>
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <ToggleButton Grid.Column="1" Margin="6,0,0,0" Padding="8,4" Content="🔔" IsChecked="{Binding IsLoud}"
+                              Background="Transparent" BorderBrush="{StaticResource HudLine}" BorderThickness="1" CornerRadius="0"
+                              ToolTip.Tip="Pop up on every message in this channel (otherwise only when you're mentioned)" />
+              </Grid>
+
+              <TextBlock Grid.Row="1" Classes="dim" Text="{Binding Topic}" TextWrapping="Wrap" MaxLines="2" Margin="2,6,2,0"
+                         IsVisible="{Binding Topic, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+              <ScrollViewer Grid.Row="2" Name="MessageScroll" Margin="0,8,0,0">
+                <StackPanel Spacing="1">
+                  <Button Classes="link" Content="load older messages" FontSize="10" Command="{Binding LoadOlderCommand}" Margin="0,0,0,6" />
+                  <ItemsControl ItemsSource="{Binding Messages}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:MessageItem">
+                        <Border Padding="8,3,6,3" BorderThickness="2,0,0,0" Margin="0,0,0,0"
+                                BorderBrush="{Binding MentionsMe, Converter={x:Static vm:Brushes.MentionLine}}"
+                                Background="{Binding MentionsMe, Converter={x:Static vm:Brushes.MentionFill}}">
+                          <StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowHeader}" Margin="0,5,0,1">
+                              <TextBlock Text="{Binding Author}" FontWeight="SemiBold" Foreground="{Binding AuthorBrush}" />
+                              <TextBlock Classes="dim" Text="{Binding Time}" VerticalAlignment="Bottom" />
+                            </StackPanel>
+                            <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </ScrollViewer>
+
+              <TextBlock Grid.Row="3" Classes="error" Text="{Binding CommsError}" Margin="2,4,2,0"
+                         IsVisible="{Binding CommsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+              <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                <TextBox Text="{Binding Draft}" Watermark="{Binding DraftHint}" IsEnabled="{Binding CanType}"
+                         AcceptsReturn="False" TextWrapping="Wrap" MaxHeight="90" MaxLength="2000">
+                  <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding SendCommand}" />
+                  </TextBox.KeyBindings>
+                </TextBox>
+                <Button Grid.Column="1" Classes="primary" Content="SEND" Margin="6,0,0,0" Command="{Binding SendCommand}" />
+              </Grid>
+            </Grid>
+          </TabItem>
+
+          <TabItem IsVisible="{Binding HasComms}">
+            <TabItem.Header>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Classes="glyph" Text="🔊" />
+                <TextBlock Classes="label" Text="VOICE" />
+              </StackPanel>
+            </TabItem.Header>
+            <ScrollViewer Margin="8">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="kicker" Text="WHO'S ON COMMS" />
+                <ItemsControl ItemsSource="{Binding Voice}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:VoiceChannelItem">
+                      <Border Classes="panel" Margin="0,0,0,6" Padding="10,8" Opacity="{Binding IsEmpty, Converter={x:Static vm:Brushes.EmptyOpacity}}">
+                        <StackPanel Spacing="4">
+                          <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                            <TextBlock Grid.Column="1" Classes="amber" Text="{Binding Count}" FontWeight="Bold" />
+                          </Grid>
+                          <ItemsControl ItemsSource="{Binding Members}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:VoiceMemberItem">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,2,0,2">
+                                  <Ellipse Width="6" Height="6" Fill="{StaticResource HudGood}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                  <TextBlock Grid.Column="1" Text="{Binding Name}"
+                                             Foreground="{Binding IsMe, Converter={x:Static vm:Brushes.MeText}}" />
+                                  <TextBlock Grid.Column="2" Classes="dim" Text="{Binding Status}" />
+                                </Grid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="dim" TextWrapping="Wrap"
+                           Text="Shows voice channels you can see in Discord. Join a channel in Discord itself; the overlay doesn't carry audio." />
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
+          <TabItem IsVisible="{Binding HasJobs}">
+            <TabItem.Header>
+              <Panel>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Classes="glyph" Text="◆" />
+                  <TextBlock Classes="label" Text="JOBS" />
+                </StackPanel>
+                <Border Classes="badge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
+                        IsVisible="{Binding JobsBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <TextBlock Text="{Binding JobsBadge}" />
+                </Border>
+              </Panel>
+            </TabItem.Header>
+            <ScrollViewer Margin="8">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="kicker" Text="OPEN JOBS AND EVENTS" />
+                <TextBlock Classes="dim" Text="Nothing open right now. Post one from the Org Menu in Discord." TextWrapping="Wrap"
+                           IsVisible="{Binding NoJobs}" />
+                <ItemsControl ItemsSource="{Binding Jobs}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:JobItem">
+                      <Border Classes="panel" Margin="0,0,0,8">
+                        <Panel>
+                          <Border Classes="tick" Margin="-10,-10,0,0" />
+                          <StackPanel Spacing="4">
+                            <TextBlock Classes="kicker" Text="{Binding Kicker}" />
+                            <TextBlock Classes="title" Text="{Binding Title}" TextWrapping="Wrap" />
+                            <TextBlock Classes="dim" Text="{Binding Description}" TextWrapping="Wrap" MaxLines="3" IsVisible="{Binding HasDescription}" />
+                            <WrapPanel Margin="0,2,0,0">
+                              <TextBlock Classes="amber" FontWeight="SemiBold" Text="{Binding Reward}" Margin="0,0,14,0" />
+                              <TextBlock Text="{Binding Crew}" Margin="0,0,14,0" />
+                              <TextBlock Text="{Binding When}" IsVisible="{Binding HasWhen}" Margin="0,0,14,0" />
+                              <TextBlock Classes="dim" Text="{Binding Requirement}" IsVisible="{Binding HasRequirement}" />
+                            </WrapPanel>
+                            <TextBlock Classes="error" Text="{Binding Error}"
+                                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
+                              <Button Classes="primary" Content="{Binding JoinLabel}" Command="{Binding JoinCommand}" IsVisible="{Binding !IsMine}" />
+                              <Button Content="{Binding LeaveLabel}" Command="{Binding LeaveCommand}" IsVisible="{Binding IsMine}" />
+                              <TextBlock Classes="dim" Text="✓ you're on it" VerticalAlignment="Center" IsVisible="{Binding IsMine}" />
+                            </StackPanel>
+                          </StackPanel>
+                        </Panel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
+          <TabItem>
+            <TabItem.Header>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Classes="glyph" Text="◉" />
+                <TextBlock Classes="label" Text="ME" />
+              </StackPanel>
+            </TabItem.Header>
+            <ScrollViewer Margin="8">
+              <StackPanel Spacing="8">
+                <Border Classes="panel" IsVisible="{Binding HasLevel}">
+                  <Panel>
+                    <Border Classes="tick" Margin="-10,-10,0,0" />
+                    <StackPanel Spacing="6">
+                      <TextBlock Classes="kicker" Text="YOUR RANK" />
+                      <TextBlock Classes="title" Text="{Binding Level}" Foreground="{StaticResource HudAccent}" />
+                      <ProgressBar Value="{Binding LevelProgress}" Maximum="1" />
+                      <TextBlock Classes="dim" Text="{Binding LevelHint}" />
+                    </StackPanel>
+                  </Panel>
+                </Border>
+                <ItemsControl ItemsSource="{Binding AccountLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SummaryLine">
+                      <Border Classes="panel" Margin="0,0,0,6" Padding="10,8">
+                        <StackPanel Spacing="2">
+                          <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="kicker" Text="{Binding Label}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="amber" FontSize="15" FontWeight="SemiBold" Text="{Binding Value}" />
+                          </Grid>
+                          <TextBlock Classes="dim" Text="{Binding Note}" TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="dim" TextWrapping="Wrap" IsVisible="{Binding !HasAccount}"
+                           Text="Your org hasn't switched on accounts, the treasury, IOUs or stocks." />
+                <Button Content="SIGN OUT" HorizontalAlignment="Left" Command="{Binding SignOutCommand}" Margin="0,8,0,0" />
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+        </TabControl>
+
+        <!-- Pop-ups -->
+        <ItemsControl ItemsSource="{Binding Toasts}" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,8,8,0" Width="280">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ToastItem">
+              <Button Padding="0" Margin="0,0,0,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                      BorderThickness="0" Background="Transparent"
+                      Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenToastCommand}" CommandParameter="{Binding}">
+                <Border Background="#F2101C28" BorderThickness="3,1,1,1" Padding="10,8"
+                        BorderBrush="{Binding Important, Converter={x:Static vm:Brushes.ToastLine}}">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{StaticResource HudAccent}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" MaxLines="3" />
+                  </StackPanel>
+                </Border>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Panel>
+
+      <!-- Status bar + resize grip -->
+      <Border Grid.Row="2" Background="#661C3346" Height="22" Padding="10,0,0,0" BorderBrush="{StaticResource HudLine}" BorderThickness="0,1,0,0">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <TextBlock Classes="kicker" Text="{Binding ModeText}" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0" ToolTip.Tip="How see-through the overlay is">
+            <TextBlock Classes="kicker" Text="GLASS" VerticalAlignment="Center" Margin="0,0,4,0" />
+            <Button Classes="icon" Name="MoreGlass" Content="−" Padding="5,0" />
+            <Button Classes="icon" Name="LessGlass" Content="+" Padding="5,0" />
+          </StackPanel>
+          <Border Grid.Column="2" Name="ResizeGrip" Width="18" Background="Transparent" Cursor="BottomRightCorner">
+            <TextBlock Text="◢" FontSize="10" Foreground="{StaticResource HudDim}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+  </Border>
+</Window>
