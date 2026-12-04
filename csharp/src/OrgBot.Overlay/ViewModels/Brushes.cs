@@ -9,11 +9,11 @@ public static class Brushes
     private static readonly IBrush Amber = Brush.Parse("#FFB547");
     private static readonly IBrush AmberLine = Brush.Parse("#59FFB547");
     private static readonly IBrush AmberFill = Brush.Parse("#17FFB547");
-    private static readonly IBrush Cyan = Brush.Parse("#38D6FF");
-    private static readonly IBrush CyanLine = Brush.Parse("#4038D6FF");
+    private static readonly IBrush Cyan = Brush.Parse("#4FE3FF");
+    private static readonly IBrush CyanLine = Brush.Parse("#804FE3FF");
     private static readonly IBrush Green = Brush.Parse("#4ADE80");
     private static readonly IBrush Line = Brush.Parse("#14FFFFFF");
-    private static readonly IBrush Text = Brush.Parse("#EAF2F8");
+    private static readonly IBrush Text = Brush.Parse("#E3F9FF");
 
     public static readonly IValueConverter MentionLine = new FuncValueConverter<bool, IBrush>(m => m ? AmberLine : Avalonia.Media.Brushes.Transparent);
 

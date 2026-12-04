@@ -11,19 +11,22 @@
         TransparencyLevelHint="Transparent"
         CanResize="True">
 
-  <!-- Margin leaves room for the soft shadow around the glass. -->
-  <Border Margin="10" CornerRadius="16" Background="{StaticResource HudBg}" BorderBrush="{StaticResource HudStrokeHi}" BorderThickness="1"
-          BoxShadow="0 10 30 0 #99000000" ClipToBounds="True">
+  <!-- The frame's angled corners are cut in code (MainWindow.axaml.cs) so they stay the same size when resized. -->
+  <Border Name="Frame" Margin="10" Background="{StaticResource HudBg}">
+    <Panel>
+    <Border Background="{StaticResource HudGrid}" IsHitTestVisible="False" />
     <Grid RowDefinitions="Auto,*,Auto">
 
       <!-- Header: drag to move -->
       <Border Grid.Row="0" Name="Header" Background="Transparent" Padding="14,10,8,6">
         <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
-          <Border Width="26" Height="26" CornerRadius="8" Background="{StaticResource HudAccentFill}" BoxShadow="0 0 12 0 #5538D6FF">
-            <TextBlock Text="◢" FontSize="12" Foreground="#06121C" HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Border>
+          <Panel Width="28" Height="28">
+            <Path Data="M7,1 L21,1 L27,14 L21,27 L7,27 L1,14 Z" Fill="#334FE3FF" Stroke="{StaticResource HudAccent}" StrokeThickness="1.5"
+                  Effect="drop-shadow(0 0 6 #AA4FE3FF)" />
+            <TextBlock Text="◢" FontSize="11" Foreground="{StaticResource HudAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Panel>
           <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="Org Comms" FontWeight="Bold" FontSize="14" />
+            <TextBlock Classes="glow" Text="ORG COMMS" FontWeight="Bold" FontSize="13" LetterSpacing="2.5" />
             <TextBlock Classes="dim" FontSize="10.5" Text="{Binding Who}" IsVisible="{Binding SignedIn}" />
           </StackPanel>
           <Border Grid.Column="3" Classes="pill" Margin="0,0,6,0">
@@ -45,11 +48,13 @@
 
         <!-- Sign in -->
         <StackPanel IsVisible="{Binding ShowLogin}" Margin="22,0" VerticalAlignment="Center" Spacing="14">
-          <Border Width="56" Height="56" CornerRadius="18" Background="{StaticResource HudAccentFill}" HorizontalAlignment="Left"
-                  BoxShadow="0 0 24 0 #5538D6FF">
-            <TextBlock Text="◢" FontSize="24" Foreground="#06121C" HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Border>
-          <TextBlock Classes="big" Text="Welcome aboard" />
+          <Panel Width="60" Height="56" HorizontalAlignment="Left">
+            <Path Data="M15,1 L45,1 L59,28 L45,55 L15,55 L1,28 Z" Fill="#264FE3FF" Stroke="{StaticResource HudAccent}" StrokeThickness="2"
+                  Effect="drop-shadow(0 0 12 #AA4FE3FF)" />
+            <TextBlock Text="◢" FontSize="22" Foreground="{StaticResource HudAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Panel>
+          <TextBlock Classes="kicker" Text="SECURE UPLINK" />
+          <TextBlock Classes="big" Text="Welcome aboard" Margin="0,-8,0,0" />
           <TextBlock Classes="dim" FontSize="12.5" TextWrapping="Wrap"
                      Text="Your org's channels, voice, jobs and account, right on top of the game. Enter the bot's address; your admin has it." />
           <TextBox Text="{Binding ServerUrl}" Watermark="Bot address, e.g. orgbot.example.com" />
@@ -71,7 +76,7 @@
               <Panel Width="52" Height="52">
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Classes="glyph" Text="✉" />
-                  <TextBlock Classes="label" Text="Comms" />
+                  <TextBlock Classes="label" Text="COMMS" />
                 </StackPanel>
                 <Border Classes="badge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
                         IsVisible="{Binding UnreadBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -113,10 +118,10 @@
                                 BorderBrush="{Binding MentionsMe, Converter={x:Static vm:Brushes.MentionLine}}"
                                 Background="{Binding MentionsMe, Converter={x:Static vm:Brushes.MentionFill}}">
                           <Grid ColumnDefinitions="40,*">
-                            <Border Classes="avatar" Background="{Binding AvatarBrush}" VerticalAlignment="Top" Margin="0,3,0,0"
-                                    IsVisible="{Binding ShowHeader}">
-                              <TextBlock Text="{Binding Initials}" />
-                            </Border>
+                            <Panel Classes="avatar" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,3,0,0" IsVisible="{Binding ShowHeader}">
+                              <Path Classes="hex" Fill="{Binding AvatarBrush}" Stroke="{Binding AuthorBrush}" />
+                              <TextBlock Text="{Binding Initials}" Foreground="{Binding AuthorBrush}" />
+                            </Panel>
                             <StackPanel Grid.Column="1">
                               <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowHeader}" Margin="0,2,0,1">
                                 <TextBlock Text="{Binding Author}" FontWeight="SemiBold" Foreground="{Binding AuthorBrush}" />
@@ -137,13 +142,13 @@
 
               <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
                 <TextBox Text="{Binding Draft}" Watermark="{Binding DraftHint}" IsEnabled="{Binding CanType}"
-                         AcceptsReturn="False" TextWrapping="Wrap" MaxHeight="90" MaxLength="2000" CornerRadius="12">
+                         AcceptsReturn="False" TextWrapping="Wrap" MaxHeight="90" MaxLength="2000" >
                   <TextBox.KeyBindings>
                     <KeyBinding Gesture="Enter" Command="{Binding SendCommand}" />
                   </TextBox.KeyBindings>
                 </TextBox>
                 <Button Grid.Column="1" Classes="primary" Content="➤" FontSize="14" Width="40" Height="38" Padding="0"
-                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center" CornerRadius="12"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                         Margin="6,0,0,0" Command="{Binding SendCommand}" ToolTip.Tip="Send (Enter)" />
               </Grid>
             </Grid>
@@ -153,7 +158,7 @@
             <TabItem.Header>
               <StackPanel VerticalAlignment="Center" Width="52">
                 <TextBlock Classes="glyph" Text="🔊" />
-                <TextBlock Classes="label" Text="Voice" />
+                <TextBlock Classes="label" Text="VOICE" />
               </StackPanel>
             </TabItem.Header>
             <ScrollViewer Margin="10,8,12,12">
@@ -176,10 +181,11 @@
                               <DataTemplate x:DataType="vm:VoiceMemberItem">
                                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,3">
                                   <Panel Margin="0,0,10,0">
-                                    <Border Classes="avatar small" Background="{Binding AvatarBrush}">
-                                      <TextBlock Text="{Binding Initials}" />
-                                    </Border>
-                                    <Ellipse Width="8" Height="8" Fill="{StaticResource HudGood}" Stroke="#0C141D" StrokeThickness="1.5"
+                                    <Panel Classes="avatar small">
+                                      <Path Classes="hex small" Fill="{Binding AvatarBrush}" Stroke="{Binding AvatarStroke}" />
+                                      <TextBlock Text="{Binding Initials}" Foreground="{Binding AvatarStroke}" />
+                                    </Panel>
+                                    <Ellipse Width="8" Height="8" Fill="{StaticResource HudGood}" Stroke="#06161F" StrokeThickness="1.5"
                                              HorizontalAlignment="Right" VerticalAlignment="Bottom" />
                                   </Panel>
                                   <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center"
@@ -207,7 +213,7 @@
               <Panel Width="52" Height="52">
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Classes="glyph" Text="◆" />
-                  <TextBlock Classes="label" Text="Jobs" />
+                  <TextBlock Classes="label" Text="JOBS" />
                 </StackPanel>
                 <Border Classes="badge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
                         IsVisible="{Binding JobsBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -230,7 +236,7 @@
                           <TextBlock Classes="title" Text="{Binding Title}" TextWrapping="Wrap" />
                           <TextBlock Classes="dim" Text="{Binding Description}" TextWrapping="Wrap" MaxLines="3" IsVisible="{Binding HasDescription}" />
                           <WrapPanel Margin="0,2,0,0">
-                            <Border Classes="chip" Background="#1FFFB547">
+                            <Border Classes="chip" Background="#1FFFB547" BorderBrush="#59FFB547">
                               <TextBlock Classes="amber" FontWeight="SemiBold" Text="{Binding Reward}" />
                             </Border>
                             <Border Classes="chip"><TextBlock Text="{Binding Crew}" /></Border>
@@ -259,15 +265,15 @@
             <TabItem.Header>
               <StackPanel VerticalAlignment="Center" Width="52">
                 <TextBlock Classes="glyph" Text="◉" />
-                <TextBlock Classes="label" Text="Me" />
+                <TextBlock Classes="label" Text="ME" />
               </StackPanel>
             </TabItem.Header>
             <ScrollViewer Margin="10,8,12,12">
               <StackPanel Spacing="10">
                 <Border Classes="card hero" IsVisible="{Binding HasLevel}" Padding="16,14">
                   <StackPanel Spacing="8">
-                    <TextBlock Classes="kicker" Text="YOUR RANK" Foreground="#9FDFF2" />
-                    <TextBlock Classes="big" Text="{Binding Level}" TextWrapping="Wrap" />
+                    <TextBlock Classes="kicker" Text="YOUR RANK" />
+                    <TextBlock Classes="big glow" Text="{Binding Level}" TextWrapping="Wrap" />
                     <ProgressBar Value="{Binding LevelProgress}" Maximum="1" />
                     <TextBlock Classes="dim" Text="{Binding LevelHint}" />
                   </StackPanel>
@@ -304,9 +310,9 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:ToastItem">
               <Button Padding="0" Margin="0,0,0,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                      BorderThickness="0" Background="Transparent" CornerRadius="14"
+                      BorderThickness="0" Background="Transparent" CornerRadius="3"
                       Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenToastCommand}" CommandParameter="{Binding}">
-                <Border Background="#F7141E2B" CornerRadius="14" BorderThickness="1" Padding="12,10"
+                <Border Background="#F2072430" CornerRadius="3" BorderThickness="2,1,1,1" Padding="12,10"
                         BorderBrush="{Binding Important, Converter={x:Static vm:Brushes.ToastLine}}" BoxShadow="0 8 24 0 #A6000000">
                   <Grid ColumnDefinitions="Auto,*">
                     <Ellipse Width="9" Height="9" VerticalAlignment="Top" Margin="0,5,10,0"
@@ -341,5 +347,11 @@
         </Border>
       </Grid>
     </Grid>
+    <!-- Hologram scanlines and the glowing frame edge, on top of everything but never in the way of clicks. -->
+    <Border Background="{StaticResource HudScan}" IsHitTestVisible="False" />
+    <Path Name="FrameLine" Stroke="#8C4FE3FF" StrokeThickness="1.5" IsHitTestVisible="False" />
+    <Path Name="FrameAccent" Stroke="{StaticResource HudAccent}" StrokeThickness="3" IsHitTestVisible="False"
+          Effect="drop-shadow(0 0 8 #CC4FE3FF)" />
+    </Panel>
   </Border>
 </Window>

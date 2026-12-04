@@ -53,6 +53,7 @@ public sealed partial class MainWindow : Window
         CloseButton.Click += (_, _) => Close();
 
         vm.MessagesChanged += ScrollToNewest;
+        Frame.SizeChanged += (_, e) => ShapeFrame(e.NewSize);
         _keyPoll.Tick += (_, _) => PollToggleKey();
     }
 
@@ -101,6 +102,21 @@ public sealed partial class MainWindow : Window
         WindowsOverlay.SetClickThrough(TryGetPlatformHandle()?.Handle ?? IntPtr.Zero, on);
         Topmost = false; // re-assert topmost: games sometimes push other windows behind them
         Topmost = true;
+    }
+
+    /// <summary>Cuts the angled corners (big top-left and bottom-right, small elsewhere) and draws the glowing edge.</summary>
+    private void ShapeFrame(Size size)
+    {
+        var (w, h) = (size.Width, size.Height);
+        const double big = 22, small = 6;
+        string P(double x, double y) => FormattableString.Invariant($"{x:0.#},{y:0.#}");
+        var outline = $"M{P(big, 0)} L{P(w - small, 0)} L{P(w, small)} L{P(w, h - big)} L{P(w - big, h)} L{P(small, h)} L{P(0, h - small)} L{P(0, big)} Z";
+        Frame.Clip = Avalonia.Media.Geometry.Parse(outline);
+        FrameLine.Data = Avalonia.Media.Geometry.Parse(
+            $"M{P(big, 0.75)} L{P(w - small, 0.75)} L{P(w - 0.75, small)} L{P(w - 0.75, h - big)} L{P(w - big, h - 0.75)} L{P(small, h - 0.75)} L{P(0.75, h - small)} L{P(0.75, big)} Z");
+        FrameAccent.Data = Avalonia.Media.Geometry.Parse(
+            $"M{P(1.5, 70)} L{P(1.5, big)} L{P(big, 1.5)} L{P(110, 1.5)} " +
+            $"M{P(w - 1.5, h - 70)} L{P(w - 1.5, h - big)} L{P(w - big, h - 1.5)} L{P(w - 110, h - 1.5)}");
     }
 
     private void ScrollToNewest()

@@ -58,7 +58,7 @@ public sealed class MessageItem
 /// <summary>Coloured initials in place of avatar pictures (no image downloads, works over any connection).</summary>
 public static class Avatars
 {
-    private static readonly string[] Colors = ["#38D6FF", "#FFB547", "#6EE7A0", "#B794F6", "#FF7A93", "#6FA8FF", "#F5D76E"];
+    private static readonly string[] Colors = ["#4FE3FF", "#FFB547", "#6EE7A0", "#B794F6", "#FF7A93", "#7FB2FF", "#F5D76E"];
 
     private static int Index(string id) => (int)((ulong.TryParse(id, out var n) ? n : (ulong)id.Length) % (ulong)Colors.Length);
 
@@ -66,12 +66,13 @@ public static class Avatars
 
     public static IBrush FillFor(string id)
     {
+        // A see-through tint of the member's colour, so the hexagon reads as a hologram.
         var c = Color.Parse(Colors[Index(id)]);
         return new LinearGradientBrush
         {
             StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
             EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
-            GradientStops = [new GradientStop(c, 0), new GradientStop(Color.FromArgb(255, (byte)(c.R * 0.55), (byte)(c.G * 0.55), (byte)(c.B * 0.7)), 1)],
+            GradientStops = [new GradientStop(Color.FromArgb(0x55, c.R, c.G, c.B), 0), new GradientStop(Color.FromArgb(0x14, c.R, c.G, c.B), 1)],
         };
     }
 
@@ -103,6 +104,8 @@ public sealed class VoiceMemberItem(VoiceMember member, bool isMe)
     public string Initials => Avatars.Initials(member.Name);
 
     public IBrush AvatarBrush => Avatars.FillFor(member.Id);
+
+    public IBrush AvatarStroke => Avatars.BrushFor(member.Id);
 
     public string Status => member.Deafened ? "deafened" : member.Muted ? "muted" : "";
 
