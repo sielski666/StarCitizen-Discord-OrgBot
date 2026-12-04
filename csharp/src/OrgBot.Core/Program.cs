@@ -42,7 +42,8 @@ builder.Services.AddSingleton(_ => new DiscordSocketClient(new DiscordSocketConf
                      | GatewayIntents.GuildMembers      // privileged: enable "Server Members Intent" in the portal
                      | GatewayIntents.GuildMessages
                      | GatewayIntents.MessageContent    // privileged: enable "Message Content Intent" in the portal
-                     | GatewayIntents.GuildVoiceStates,
+                     | GatewayIntents.GuildVoiceStates
+                     | GatewayIntents.GuildScheduledEvents, // "Interested" on Discord events signs people up for event jobs
     AlwaysDownloadUsers = true,
     MessageCacheSize = 100,
     LogLevel = LogSeverity.Info,

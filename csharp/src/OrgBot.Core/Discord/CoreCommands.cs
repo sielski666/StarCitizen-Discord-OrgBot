@@ -60,12 +60,30 @@ public sealed class MenuInteractions(OrgMenuService menus, ModuleManager addons)
         await RespondAsync(embed: page.Embed, components: page.Components, ephemeral: true);
     }
 
+    [ComponentInteraction("core:admin-back", ignoreGroupNames: true)]
+    public async Task BackAsync()
+    {
+        if (await RequireAdminAsync() is { } admin)
+        {
+            await UpdateAsync(await menus.BuildAdminPanelAsync(admin, null, CancellationToken.None));
+        }
+    }
+
+    [ComponentInteraction("core:feature", ignoreGroupNames: true)]
+    public async Task FeatureAsync(string[] selected)
+    {
+        if (await RequireAdminAsync() is { } admin &&
+            await menus.BuildFeaturePageAsync(admin, selected.FirstOrDefault() ?? "", null, CancellationToken.None) is { } page)
+        {
+            await UpdateAsync(page);
+        }
+    }
+
     [ComponentInteraction("core:toggle:*", ignoreGroupNames: true)]
     public async Task ToggleAsync(string addonId)
     {
-        if (!IsAdmin(out var admin))
+        if (await RequireAdminAsync() is not { } admin)
         {
-            await RespondAsync("Only people with **Manage Server** can change features.", ephemeral: true);
             return;
         }
 
@@ -73,7 +91,8 @@ public sealed class MenuInteractions(OrgMenuService menus, ModuleManager addons)
         var result = addons.IsActive(addonId)
             ? await addons.DisableAsync(addonId, admin.Id)
             : await addons.EnableAsync(addonId, admin.Id);
-        var page = await menus.BuildAdminPanelAsync(admin, result.Message, CancellationToken.None);
+        var page = await menus.BuildFeaturePageAsync(admin, addonId, result.Message, CancellationToken.None)
+                   ?? await menus.BuildAdminPanelAsync(admin, result.Message, CancellationToken.None);
         await ((SocketMessageComponent)Context.Interaction).ModifyOriginalResponseAsync(m =>
         {
             m.Embed = page.Embed;
@@ -84,9 +103,8 @@ public sealed class MenuInteractions(OrgMenuService menus, ModuleManager addons)
     [ComponentInteraction("core:settings:*", ignoreGroupNames: true)]
     public async Task SettingsAsync(string addonId)
     {
-        if (!IsAdmin(out var admin))
+        if (await RequireAdminAsync() is not { } admin)
         {
-            await RespondAsync("Only people with **Manage Server** can change settings.", ephemeral: true);
             return;
         }
 
@@ -98,6 +116,55 @@ public sealed class MenuInteractions(OrgMenuService menus, ModuleManager addons)
         }
 
         await RespondAsync(embed: page.Embed, components: page.Components, ephemeral: true);
+    }
+
+    [ComponentInteraction("core:health", ignoreGroupNames: true)]
+    public Task HealthAsync() => ShowHealthAsync(null, fix: false);
+
+    [ComponentInteraction("core:health-again", ignoreGroupNames: true)]
+    public Task HealthAgainAsync() => ShowHealthAsync(null, fix: false);
+
+    [ComponentInteraction("core:health-fix", ignoreGroupNames: true)]
+    public Task HealthFixAsync() => ShowHealthAsync(null, fix: true);
+
+    private async Task ShowHealthAsync(string? notice, bool fix)
+    {
+        if (await RequireAdminAsync() is null)
+        {
+            return;
+        }
+
+        await DeferAsync(ephemeral: true);
+        if (fix)
+        {
+            var done = await menus.FixHealthAsync(Context.Guild, CancellationToken.None);
+            notice = done.Count == 0 ? "Nothing to fix automatically." : string.Join("\n", done.Select(d => "• " + d));
+        }
+
+        var page = MenuBuilder.HealthReport(await menus.CheckHealthAsync(Context.Guild, CancellationToken.None), notice);
+        await ((SocketMessageComponent)Context.Interaction).ModifyOriginalResponseAsync(m =>
+        {
+            m.Embed = page.Embed;
+            m.Components = page.Components;
+            m.AllowedMentions = AllowedMentions.None;
+        });
+    }
+
+    private Task UpdateAsync(global::OrgBot.Abstractions.Ui.MenuPage page) => ((SocketMessageComponent)Context.Interaction).UpdateAsync(m =>
+    {
+        m.Embed = page.Embed;
+        m.Components = page.Components;
+    });
+
+    private async Task<IGuildUser?> RequireAdminAsync()
+    {
+        if (IsAdmin(out var admin))
+        {
+            return admin;
+        }
+
+        await RespondAsync("Only people with **Manage Server** can change features.", ephemeral: true);
+        return null;
     }
 
     private bool IsAdmin(out IGuildUser admin)

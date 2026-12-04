@@ -22,7 +22,13 @@ public sealed class JobsRepository(IDbConnectionFactory db)
                 status          TEXT    NOT NULL DEFAULT 'Open',
                 created_at      TEXT    NOT NULL,
                 card_channel_id INTEGER NOT NULL DEFAULT 0,
-                card_message_id INTEGER NOT NULL DEFAULT 0
+                card_message_id INTEGER NOT NULL DEFAULT 0,
+                kind               TEXT    NOT NULL DEFAULT 'Job',
+                area               TEXT    NOT NULL DEFAULT 'general',
+                min_level          INTEGER NOT NULL DEFAULT 0,
+                starts_at          TEXT,
+                duration_hours     INTEGER NOT NULL DEFAULT 0,
+                scheduled_event_id INTEGER NOT NULL DEFAULT 0
             );
             CREATE INDEX IF NOT EXISTS jobs_postings_status ON jobs_postings (guild_id, status);
             CREATE TABLE IF NOT EXISTS jobs_crew (
@@ -31,32 +37,112 @@ public sealed class JobsRepository(IDbConnectionFactory db)
                 joined_at TEXT    NOT NULL,
                 PRIMARY KEY (job_id, user_id)
             );
+            CREATE TABLE IF NOT EXISTS jobs_templates (
+                id             INTEGER PRIMARY KEY AUTOINCREMENT,
+                guild_id       INTEGER NOT NULL,
+                name           TEXT    NOT NULL,
+                kind           TEXT    NOT NULL,
+                title          TEXT    NOT NULL,
+                description    TEXT,
+                reward         INTEGER NOT NULL,
+                crew_size      INTEGER NOT NULL,
+                area           TEXT    NOT NULL,
+                min_level      INTEGER NOT NULL,
+                duration_hours INTEGER NOT NULL DEFAULT 0
+            );
             """, cancellationToken: ct));
 
         // Databases made by the first version of this add-on.
         var columns = (await connection.QueryAsync<string>(new CommandDefinition(
             "SELECT name FROM pragma_table_info('jobs_postings')", cancellationToken: ct))).ToHashSet();
-        foreach (var column in new[] { "card_channel_id", "card_message_id" }.Where(c => !columns.Contains(c)))
+        var added = new (string Name, string Definition)[]
+        {
+            ("card_channel_id", "INTEGER NOT NULL DEFAULT 0"),
+            ("card_message_id", "INTEGER NOT NULL DEFAULT 0"),
+            ("kind", "TEXT NOT NULL DEFAULT 'Job'"),
+            ("area", "TEXT NOT NULL DEFAULT 'general'"),
+            ("min_level", "INTEGER NOT NULL DEFAULT 0"),
+            ("starts_at", "TEXT"),
+            ("duration_hours", "INTEGER NOT NULL DEFAULT 0"),
+            ("scheduled_event_id", "INTEGER NOT NULL DEFAULT 0"),
+        };
+        foreach (var (name, definition) in added.Where(c => !columns.Contains(c.Name)))
         {
             await connection.ExecuteAsync(new CommandDefinition(
-                $"ALTER TABLE jobs_postings ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0", cancellationToken: ct));
+                $"ALTER TABLE jobs_postings ADD COLUMN {name} {definition}", cancellationToken: ct));
         }
 
         await connection.ExecuteAsync(new CommandDefinition(
             "UPDATE jobs_postings SET status = 'Cancelled' WHERE status = 'Closed'", cancellationToken: ct));
     }
 
-    public async Task<long> InsertAsync(ulong guildId, string title, string? description, long reward, int crewSize,
-        ulong postedBy, DateTimeOffset createdAt, CancellationToken ct)
+    public async Task<long> InsertAsync(ulong guildId, JobDraft draft, ulong postedBy, DateTimeOffset createdAt, CancellationToken ct)
     {
         await using var connection = await db.OpenAsync(ct);
         return await connection.ExecuteScalarAsync<long>(new CommandDefinition("""
-            INSERT INTO jobs_postings (guild_id, title, description, reward, crew_size, posted_by, status, created_at)
-            VALUES (@guildId, @title, @description, @reward, @crewSize, @postedBy, 'Open', @createdAt);
+            INSERT INTO jobs_postings (guild_id, title, description, reward, crew_size, posted_by, status, created_at,
+                                       kind, area, min_level, starts_at, duration_hours)
+            VALUES (@guildId, @Title, @Description, @Reward, @CrewSize, @postedBy, 'Open', @createdAt,
+                    @kind, @Area, @MinLevel, @startsAt, @DurationHours);
             SELECT last_insert_rowid();
             """,
-            new { guildId = (long)guildId, title, description, reward, crewSize, postedBy = (long)postedBy, createdAt = createdAt.ToString("O") },
+            new
+            {
+                guildId = (long)guildId, draft.Title, draft.Description, draft.Reward, draft.CrewSize, postedBy = (long)postedBy,
+                createdAt = createdAt.ToString("O"), kind = draft.Kind.ToString(), draft.Area, draft.MinLevel,
+                startsAt = draft.StartsAt?.ToString("O"), draft.DurationHours,
+            },
             cancellationToken: ct));
+    }
+
+    public async Task<Job?> FindByScheduledEventAsync(ulong guildId, ulong eventId, CancellationToken ct)
+    {
+        await using var connection = await db.OpenAsync(ct);
+        var id = await connection.ExecuteScalarAsync<long?>(new CommandDefinition(
+            "SELECT id FROM jobs_postings WHERE guild_id = @guildId AND scheduled_event_id = @eventId",
+            new { guildId = (long)guildId, eventId = (long)eventId }, cancellationToken: ct));
+        return id is { } jobId ? await GetAsync(connection, null, guildId, jobId, ct) : null;
+    }
+
+    public async Task SetScheduledEventAsync(ulong guildId, long id, ulong eventId, CancellationToken ct)
+    {
+        await using var connection = await db.OpenAsync(ct);
+        await connection.ExecuteAsync(new CommandDefinition(
+            "UPDATE jobs_postings SET scheduled_event_id = @eventId WHERE id = @id AND guild_id = @guildId",
+            new { id, guildId = (long)guildId, eventId = (long)eventId }, cancellationToken: ct));
+    }
+
+    public async Task<long> InsertTemplateAsync(ulong guildId, string name, JobDraft draft, CancellationToken ct)
+    {
+        await using var connection = await db.OpenAsync(ct);
+        return await connection.ExecuteScalarAsync<long>(new CommandDefinition("""
+            INSERT INTO jobs_templates (guild_id, name, kind, title, description, reward, crew_size, area, min_level, duration_hours)
+            VALUES (@guildId, @name, @kind, @Title, @Description, @Reward, @CrewSize, @Area, @MinLevel, @DurationHours);
+            SELECT last_insert_rowid();
+            """, new
+        {
+            guildId = (long)guildId, name, kind = draft.Kind.ToString(), draft.Title, draft.Description, draft.Reward, draft.CrewSize,
+            draft.Area, draft.MinLevel, draft.DurationHours,
+        }, cancellationToken: ct));
+    }
+
+    public async Task<IReadOnlyList<JobTemplate>> ListTemplatesAsync(ulong guildId, CancellationToken ct)
+    {
+        await using var connection = await db.OpenAsync(ct);
+        var rows = await connection.QueryAsync<(long Id, string Name, string Kind, string Title, string? Description, long Reward, long CrewSize,
+            string Area, long MinLevel, long DurationHours)>(new CommandDefinition("""
+            SELECT id, name, kind, title, description, reward, crew_size, area, min_level, duration_hours
+            FROM jobs_templates WHERE guild_id = @guildId ORDER BY name COLLATE NOCASE
+            """, new { guildId = (long)guildId }, cancellationToken: ct));
+        return rows.Select(r => new JobTemplate(r.Id, r.Name, Enum.Parse<JobKind>(r.Kind), r.Title, r.Description, r.Reward, (int)r.CrewSize,
+            r.Area, (int)r.MinLevel, (int)r.DurationHours)).ToList();
+    }
+
+    public async Task<bool> DeleteTemplateAsync(ulong guildId, long id, CancellationToken ct)
+    {
+        await using var connection = await db.OpenAsync(ct);
+        return await connection.ExecuteAsync(new CommandDefinition("DELETE FROM jobs_templates WHERE guild_id = @guildId AND id = @id",
+            new { guildId = (long)guildId, id }, cancellationToken: ct)) == 1;
     }
 
     public async Task<Job?> GetAsync(ulong guildId, long id, CancellationToken ct)
@@ -101,7 +187,8 @@ public sealed class JobsRepository(IDbConnectionFactory db)
         return new JobActionResult(JobOutcome.Ok, updated);
     }
 
-    public async Task<JobActionResult> RemoveCrewAsync(ulong guildId, long id, ulong userId, CancellationToken ct)
+    /// <param name="allowCompleted">Organisers may still remove no-shows after the job is marked complete, before it's paid.</param>
+    public async Task<JobActionResult> RemoveCrewAsync(ulong guildId, long id, ulong userId, CancellationToken ct, bool allowCompleted = false)
     {
         await using var connection = await db.OpenAsync(ct);
         var job = await GetAsync(connection, null, guildId, id, ct);
@@ -110,7 +197,7 @@ public sealed class JobsRepository(IDbConnectionFactory db)
             return new JobActionResult(JobOutcome.NotFound);
         }
 
-        if (job.Status != JobStatus.Open)
+        if (job.Status != JobStatus.Open && !(allowCompleted && job.Status == JobStatus.Completed))
         {
             return new JobActionResult(JobOutcome.WrongStatus, job);
         }
@@ -144,7 +231,9 @@ public sealed class JobsRepository(IDbConnectionFactory db)
     private const string SelectJobs = """
         SELECT id AS Id, title AS Title, description AS Description, reward AS Reward, crew_size AS CrewSize,
                posted_by AS PostedBy, status AS Status, created_at AS CreatedAt,
-               card_channel_id AS CardChannelId, card_message_id AS CardMessageId
+               card_channel_id AS CardChannelId, card_message_id AS CardMessageId,
+               kind AS Kind, area AS Area, min_level AS MinLevel, starts_at AS StartsAt, duration_hours AS DurationHours,
+               scheduled_event_id AS ScheduledEventId
         FROM jobs_postings
         """;
 
@@ -193,9 +282,23 @@ public sealed class JobsRepository(IDbConnectionFactory db)
         public string CreatedAt { get; init; } = "";
         public long CardChannelId { get; init; }
         public long CardMessageId { get; init; }
+        public string Kind { get; init; } = "Job";
+        public string Area { get; init; } = JobAreas.Default;
+        public long MinLevel { get; init; }
+        public string? StartsAt { get; init; }
+        public long DurationHours { get; init; }
+        public long ScheduledEventId { get; init; }
 
         public Job ToJob(IReadOnlyList<ulong> crew) => new(
             Id, Title, Description, Reward, (int)CrewSize, (ulong)PostedBy,
-            Enum.Parse<JobStatus>(Status), DateTimeOffset.Parse(CreatedAt), crew, (ulong)CardChannelId, (ulong)CardMessageId);
+            Enum.Parse<JobStatus>(Status), DateTimeOffset.Parse(CreatedAt), crew, (ulong)CardChannelId, (ulong)CardMessageId)
+        {
+            Kind = Enum.Parse<JobKind>(Kind),
+            Area = JobAreas.Normalize(Area),
+            MinLevel = (int)MinLevel,
+            StartsAt = StartsAt is null ? null : DateTimeOffset.Parse(StartsAt),
+            DurationHours = (int)DurationHours,
+            ScheduledEventId = (ulong)ScheduledEventId,
+        };
     }
 }

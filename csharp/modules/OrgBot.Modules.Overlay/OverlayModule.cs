@@ -33,6 +33,7 @@ public sealed class OverlayModule : IWebModule
         services.AddSingleton<ChannelAccess>();
         services.AddSingleton<OverlayWebhooks>();
         services.AddSingleton<OverlayHub>();
+        services.AddSingleton<OrgBot.Abstractions.Ui.IAddonHealth, OverlayHealth>();
     }
 
     public Task StartAsync(IServiceProvider services, CancellationToken cancellationToken)
@@ -124,5 +125,26 @@ public sealed class OverlayModule : IWebModule
                 http.User.FindFirst(OrgClaims.DisplayName)?.Value ?? "member", http.RequestAborted);
             return Results.Empty;
         }).RequireAuthorization(OrgPolicies.Member);
+    }
+}
+
+/// <summary>Checks the bot can post overlay messages under members' names.</summary>
+public sealed class OverlayHealth(IOptionsMonitor<OverlayOptions> options) : OrgBot.Abstractions.Ui.IAddonHealth
+{
+    public string AddonId => "overlay";
+
+    public async Task<IReadOnlyList<OrgBot.Abstractions.Ui.HealthItem>> CheckAsync(IGuild guild, CancellationToken cancellationToken)
+    {
+        var me = await guild.GetCurrentUserAsync();
+        var channels = options.CurrentValue.ChannelIds;
+        return
+        [
+            me.GuildPermissions.ManageWebhooks
+                ? new("webhooks", "Replies from the overlay", true, "The bot can post members' replies under their own names.")
+                : new("webhooks", "Replies from the overlay", false, "Give the bot **Manage Webhooks** so members can reply from the overlay."),
+            new("channels", "Channels shown", true, channels.Count == 0
+                ? "Every text channel each member can see (limit it with `Modules:Settings:overlay:ChannelIds`)."
+                : $"{channels.Count} chosen channel(s), filtered by each member's Discord permissions."),
+        ];
     }
 }

@@ -60,43 +60,74 @@ public class UiTests
     }
 
     [Fact]
-    public void Admin_panel_offers_the_opposite_switch_and_settings_only_when_on()
+    public void Admin_panel_lists_features_in_a_dropdown_with_a_health_check()
     {
         var page = MenuBuilder.AdminPanel([
             new("jobs", "Jobs", "", Active: true, HasSettings: true, []),
             new("treasury", "Treasury", "", Active: false, HasSettings: true, []),
         ]);
 
-        Assert.Equal("Turn off Jobs", Button(page.Components, "core:toggle:jobs").Label);
-        Assert.Equal("Turn on Treasury", Button(page.Components, "core:toggle:treasury").Label);
-        Assert.False(Button(page.Components, "core:settings:jobs").IsDisabled);
-        Assert.True(Button(page.Components, "core:settings:treasury").IsDisabled);
+        Assert.Equal(["core:feature", "core:health"], ButtonIds(page.Components));
+        var select = page.Components.Components.SelectMany(r => ((ActionRowComponent)r).Components).OfType<SelectMenuComponent>().Single();
+        Assert.Equal(["jobs", "treasury"], select.Options.Select(o => o.Value));
+    }
+
+    [Fact]
+    public void Feature_page_offers_the_opposite_switch_and_settings_only_when_on()
+    {
+        var on = MenuBuilder.FeaturePage(new("jobs", "Jobs", "", Active: true, HasSettings: true, []), []);
+        var off = MenuBuilder.FeaturePage(new("stocks", "Stocks", "", Active: false, HasSettings: true, ["accounts"]), []);
+
+        Assert.Equal("Turn off Jobs", Button(on.Components, "core:toggle:jobs").Label);
+        Assert.False(Button(on.Components, "core:settings:jobs").IsDisabled);
+        Assert.Equal("Turn on Stocks", Button(off.Components, "core:toggle:stocks").Label);
+        Assert.True(Button(off.Components, "core:settings:stocks").IsDisabled);
+        Assert.Contains("core:admin-back", ButtonIds(on.Components));
+    }
+
+    [Fact]
+    public void Health_report_offers_a_fix_only_when_the_bot_can_fix_something()
+    {
+        var fine = MenuBuilder.HealthReport([new("Jobs", "Job board", true, "ok", false)]);
+        var fixable = MenuBuilder.HealthReport([new("Jobs", "Job board", false, "missing", CanAutoFix: true)]);
+        var manual = MenuBuilder.HealthReport([new("Core", "Permissions", false, "give the bot Manage Roles", false)]);
+
+        Assert.True(Button(fine.Components, "core:health-fix").IsDisabled);
+        Assert.False(Button(fixable.Components, "core:health-fix").IsDisabled);
+        Assert.True(Button(manual.Components, "core:health-fix").IsDisabled);
+        Assert.Equal("Everything looks good. ✅", fine.Embed.Description);
     }
 
     [Fact]
     public void Job_card_buttons_follow_the_job_through_its_life()
     {
         var open = JobViews.Card(SampleJob(JobStatus.Open, 2, 5));
-        Assert.Equal(["jobs:join:12", "jobs:leave:12", "jobs:complete:12", "jobs:cancel:12"], ButtonIds(open.Components));
+        Assert.Equal(["jobs:join:12", "jobs:leave:12", "jobs:complete:12", "jobs:crew:12", "jobs:cancel:12"], ButtonIds(open.Components));
         Assert.False(Button(open.Components, "jobs:join:12").IsDisabled);
 
         var full = JobViews.Card(SampleJob(JobStatus.Open, 1, 5));
         Assert.True(Button(full.Components, "jobs:join:12").IsDisabled);
 
-        Assert.Equal(["jobs:approve:12", "jobs:cancel:12"], ButtonIds(JobViews.Card(SampleJob(JobStatus.Completed, 1, 5)).Components));
+        Assert.Equal(["jobs:approve:12", "jobs:crew:12", "jobs:cancel:12"], ButtonIds(JobViews.Card(SampleJob(JobStatus.Completed, 1, 5)).Components));
+        var evt = SampleJob(JobStatus.Open, 0, 5) with { Kind = JobKind.Event };
+        Assert.False(Button(JobViews.Card(evt).Components, "jobs:join:12").IsDisabled); // events have no crew limit
+        Assert.Equal("I'm going", Button(JobViews.Card(evt).Components, "jobs:join:12").Label);
         Assert.Empty(ButtonIds(JobViews.Card(SampleJob(JobStatus.Paid, 1, 5)).Components));
         Assert.Empty(ButtonIds(JobViews.Card(SampleJob(JobStatus.Cancelled)).Components));
     }
 
     [Fact]
-    public void Payout_confirmation_blocks_when_the_treasury_is_short()
+    public void Payout_confirmation_blocks_when_the_treasury_is_short_unless_ious_are_on()
     {
         var job = SampleJob(JobStatus.Completed, 2, 5, 6);
         var payouts = JobsService.SplitReward(job.Reward, job.Crew);
+        MessageComponent Screen(long? balance, bool bonds = false) =>
+            JobViews.ConfirmPayout(new PayoutPreview(job, payouts, balance, bonds, CreditsOn: false)).Components;
 
-        Assert.False(Button(JobViews.ConfirmPayout(job, payouts, 100_000).Components, "jobs:approve-yes:12").IsDisabled);
-        Assert.True(Button(JobViews.ConfirmPayout(job, payouts, 50_000).Components, "jobs:approve-yes:12").IsDisabled);
-        Assert.Equal("Yes, mark as paid", Button(JobViews.ConfirmPayout(job, payouts, null).Components, "jobs:approve-yes:12").Label);
+        Assert.False(Button(Screen(100_000), "jobs:approve-yes:12").IsDisabled);
+        Assert.True(Button(Screen(50_000), "jobs:approve-yes:12").IsDisabled);
+        Assert.False(Button(Screen(50_000, bonds: true), "jobs:approve-yes:12").IsDisabled);
+        Assert.Equal("Yes, mark as paid", Button(Screen(null), "jobs:approve-yes:12").Label);
     }
 
     [Fact]
@@ -104,7 +135,7 @@ public class UiTests
     {
         Assert.DoesNotContain("jobs:list:payout", ButtonIds(JobViews.Home(3, 2, 1, canApprove: false).Components));
         Assert.Contains("jobs:list:payout", ButtonIds(JobViews.Home(3, 2, 1, canApprove: true).Components));
-        Assert.Equal(["jobs:post", "jobs:list:open", "jobs:list:mine"], ButtonIds(JobViews.Home(0, 0, 0, false).Components));
+        Assert.Equal(["jobs:new:job", "jobs:new:event", "jobs:list:open", "jobs:list:mine"], ButtonIds(JobViews.Home(0, 0, 0, false).Components));
     }
 
     [Fact]
@@ -112,7 +143,7 @@ public class UiTests
     {
         var status = new TreasuryStatus(1_000, null, null);
         Assert.Equal(["treasury:earnings"], ButtonIds(TreasuryViews.Home(status, isFinance: false).Components));
-        Assert.Equal(["treasury:earnings", "treasury:form:deposit", "treasury:form:withdraw", "treasury:form:set", "treasury:history"],
+        Assert.Equal(["treasury:earnings", "treasury:form:deposit", "treasury:form:withdraw", "treasury:form:set", "treasury:history", "treasury:reconcile"],
             ButtonIds(TreasuryViews.Home(status, isFinance: true).Components));
     }
 

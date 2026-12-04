@@ -11,6 +11,8 @@ public sealed class JobsAccess(IAddonSettings settings, IAddonServices addonServ
     public const string BoardChannelKey = "board-channel";
     public const string AdminRoleKey = "admin-role";
 
+    public static string AreaChannelKey(string area) => $"area-channel:{area}";
+
     public Task<ulong> GetBoardChannelAsync(CancellationToken ct = default) => settings.GetIdAsync(AddonId, BoardChannelKey, ct);
 
     public Task<ulong> GetAdminRoleAsync(CancellationToken ct = default) => settings.GetIdAsync(AddonId, AdminRoleKey, ct);
@@ -18,6 +20,15 @@ public sealed class JobsAccess(IAddonSettings settings, IAddonServices addonServ
     public Task SetBoardChannelAsync(ulong channelId, CancellationToken ct = default) => settings.SetIdAsync(AddonId, BoardChannelKey, channelId, ct);
 
     public Task SetAdminRoleAsync(ulong roleId, CancellationToken ct = default) => settings.SetIdAsync(AddonId, AdminRoleKey, roleId, ct);
+
+    public Task<ulong> GetAreaChannelAsync(string area, CancellationToken ct = default) => settings.GetIdAsync(AddonId, AreaChannelKey(area), ct);
+
+    public Task SetAreaChannelAsync(string area, ulong channelId, CancellationToken ct = default) =>
+        settings.SetIdAsync(AddonId, AreaChannelKey(area), channelId, ct);
+
+    /// <summary>Where a job of this area is posted: its own channel, else the job board, else 0.</summary>
+    public async Task<ulong> GetChannelForAsync(string area, CancellationToken ct = default) =>
+        await GetAreaChannelAsync(area, ct) is > 0 and var areaChannel ? areaChannel : await GetBoardChannelAsync(ct);
 
     /// <summary>The treasury's wallet, or null if the treasury add-on isn't installed or is switched off.</summary>
     public IOrgWallet? Wallet => addonServices.GetActive<IOrgWallet>();

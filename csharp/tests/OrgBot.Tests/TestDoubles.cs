@@ -71,3 +71,61 @@ public sealed class StubModule(string id, params string[] dependsOn) : IBotModul
         return Task.CompletedTask;
     }
 }
+
+/// <summary>A treasury wallet held in memory.</summary>
+public sealed class FakeWallet(long balance) : OrgBot.Abstractions.Capabilities.IOrgWallet
+{
+    public long Balance { get; set; } = balance;
+
+    public List<OrgBot.Abstractions.Capabilities.WalletPayoutRequest> Requests { get; } = [];
+
+    /// <summary>Makes the next payout fail even if there's money, like a concurrent withdrawal.</summary>
+    public int FailNext { get; set; }
+
+    public string ProvidedBy => "treasury";
+
+    public Task<long> GetBalanceAsync(CancellationToken cancellationToken = default) => Task.FromResult(Balance);
+
+    public Task<bool> IsFinanceAsync(IGuildUser member, CancellationToken cancellationToken = default) => Task.FromResult(true);
+
+    public Task<OrgBot.Abstractions.Capabilities.WalletPayoutResult> PayOutAsync(
+        OrgBot.Abstractions.Capabilities.WalletPayoutRequest request, CancellationToken cancellationToken = default)
+    {
+        var total = request.Payouts.Sum(p => p.Amount);
+        if (FailNext > 0 || total > Balance)
+        {
+            FailNext = Math.Max(0, FailNext - 1);
+            return Task.FromResult(new OrgBot.Abstractions.Capabilities.WalletPayoutResult(false, Balance, "Not enough in the treasury."));
+        }
+
+        Balance -= total;
+        Requests.Add(request);
+        return Task.FromResult(new OrgBot.Abstractions.Capabilities.WalletPayoutResult(true, Balance, "Paid."));
+    }
+}
+
+/// <summary>Capabilities from other add-ons, switched on by setting the property (null = that add-on is off).</summary>
+public sealed class FakeAddonServices : OrgBot.Abstractions.Capabilities.IAddonServices
+{
+    public List<OrgBot.Abstractions.Capabilities.IAddonCapability> Active { get; } = [];
+
+    public FakeAddonServices With(params OrgBot.Abstractions.Capabilities.IAddonCapability?[] capabilities)
+    {
+        Active.AddRange(capabilities.OfType<OrgBot.Abstractions.Capabilities.IAddonCapability>());
+        return this;
+    }
+
+    public T? GetActive<T>() where T : class, OrgBot.Abstractions.Capabilities.IAddonCapability => Active.OfType<T>().FirstOrDefault();
+
+    public IReadOnlyList<T> GetAllActive<T>() where T : class, OrgBot.Abstractions.Capabilities.IAddonCapability => Active.OfType<T>().ToList();
+}
+
+/// <summary>IOptionsMonitor with a fixed value.</summary>
+public sealed class FixedOptions<T>(T value) : Microsoft.Extensions.Options.IOptionsMonitor<T>
+{
+    public T CurrentValue => value;
+
+    public T Get(string? name) => value;
+
+    public IDisposable? OnChange(Action<T, string?> listener) => null;
+}

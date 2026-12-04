@@ -34,6 +34,8 @@ public sealed class TreasuryService(
                 current => current - amount >= 0 || options.CurrentValue.AllowNegative ? current - amount : null,
                 actor, note, ct, insufficientMessage: true);
 
+    public Task<TreasuryReconcile> ReconcileAsync(CancellationToken ct = default) => repository.ReconcileAsync(guild.GuildId, ct);
+
     public Task<MemberEarnings> GetEarningsAsync(ulong userId, CancellationToken ct = default) =>
         repository.GetEarningsAsync(guild.GuildId, userId, 10, ct);
 

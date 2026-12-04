@@ -2,6 +2,7 @@ using Discord;
 using Discord.WebSocket;
 using Microsoft.Extensions.Logging;
 using OrgBot.Abstractions.Events;
+using OrgBot.Abstractions.Ui;
 
 namespace OrgBot.Modules.Jobs;
 
@@ -19,12 +20,14 @@ public sealed class JobCards(DiscordSocketClient client, JobsService jobs, JobsA
         return Task.CompletedTask;
     }, "job.");
 
-    /// <summary>Posts a new job's card in the job board channel (or <paramref name="fallback"/> if none is set).</summary>
+    public MenuPage Build(Job job) => JobViews.Card(job, jobs.Requirement(job.MinLevel));
+
+    /// <summary>Posts a new job's card in its area's channel, else the job board, else <paramref name="fallback"/>.</summary>
     public async Task<IUserMessage?> PostAsync(Job job, IMessageChannel fallback)
     {
-        var boardId = await access.GetBoardChannelAsync();
-        var channel = boardId != 0 && client.GetChannel(boardId) is IMessageChannel board ? board : fallback;
-        var card = JobViews.Card(job);
+        var channelId = await access.GetChannelForAsync(job.Area);
+        var channel = channelId != 0 && client.GetChannel(channelId) is IMessageChannel board ? board : fallback;
+        var card = Build(job);
         var message = await channel.SendMessageAsync(embed: card.Embed, components: card.Components, allowedMentions: AllowedMentions.None);
         await jobs.SetCardAsync(job.Id, channel.Id, message.Id);
         return message;
@@ -41,7 +44,7 @@ public sealed class JobCards(DiscordSocketClient client, JobsService jobs, JobsA
                 return;
             }
 
-            var card = JobViews.Card(job);
+            var card = Build(job);
             await message.ModifyAsync(m =>
             {
                 m.Embed = card.Embed;

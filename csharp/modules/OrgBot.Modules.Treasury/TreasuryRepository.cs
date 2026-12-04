@@ -133,6 +133,26 @@ public sealed class TreasuryRepository(IDbConnectionFactory db)
         return new MemberEarnings(total, rows.Select(r => new MemberPayout(r.Amount, r.Source, r.Reference, r.Note, DateTimeOffset.Parse(r.CreatedAt))).ToList());
     }
 
+    /// <summary>
+    /// Re-adds the history from the last time the balance was corrected and compares it with the stored balance.
+    /// They only differ if the database was edited by hand.
+    /// </summary>
+    public async Task<TreasuryReconcile> ReconcileAsync(ulong guildId, CancellationToken ct)
+    {
+        await using var connection = await db.OpenAsync(ct);
+        var args = new { guildId = (long)guildId };
+        var stored = await connection.ExecuteScalarAsync<long?>(new CommandDefinition(
+            "SELECT amount FROM treasury_balance WHERE guild_id = @guildId", args, cancellationToken: ct)) ?? 0;
+        var baseline = await connection.QuerySingleOrDefaultAsync<(long Id, long Balance, string CreatedAt)?>(new CommandDefinition(
+            "SELECT id, balance_after, created_at FROM treasury_ledger WHERE guild_id = @guildId AND kind = 'Set' ORDER BY id DESC LIMIT 1",
+            args, cancellationToken: ct));
+        var since = await connection.ExecuteScalarAsync<long?>(new CommandDefinition(
+            "SELECT SUM(delta) FROM treasury_ledger WHERE guild_id = @guildId AND id > @after",
+            new { guildId = (long)guildId, after = baseline?.Id ?? 0 }, cancellationToken: ct)) ?? 0;
+        var fromHistory = (baseline?.Balance ?? 0) + since;
+        return new TreasuryReconcile(stored, fromHistory, baseline is { } b ? DateTimeOffset.Parse(b.CreatedAt) : null);
+    }
+
     public async Task<IReadOnlyList<TreasuryEntry>> GetHistoryAsync(ulong guildId, int limit, CancellationToken ct)
     {
         await using var connection = await db.OpenAsync(ct);

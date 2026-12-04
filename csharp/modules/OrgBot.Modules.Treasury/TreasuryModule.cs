@@ -29,6 +29,7 @@ public sealed class TreasuryModule : IWebModule
         services.AddSingleton<TreasuryAnnouncer>();
         services.AddSingleton<TreasuryAccess>();
         services.AddSingleton<IAddonMenu, TreasuryMenu>();
+        services.AddSingleton<IAddonHealth, TreasuryHealth>();
         services.AddSingleton<IOrgWallet, TreasuryWallet>(); // lets the jobs add-on (and others) pay members
     }
 

@@ -24,6 +24,22 @@ public sealed class JobsMenu(JobsService jobs, JobsAccess access) : IAddonMenu
             notice);
     }
 
-    public async Task<MenuPage?> BuildSettingsAsync(IGuildUser admin, CancellationToken cancellationToken) =>
-        JobViews.Settings(await access.GetBoardChannelAsync(cancellationToken), await access.GetAdminRoleAsync(cancellationToken));
+    public async Task<MenuPage?> BuildSettingsAsync(IGuildUser admin, CancellationToken cancellationToken) => await BuildSettingsPageAsync(null, cancellationToken);
+
+    public async Task<MenuPage> BuildSettingsPageAsync(string? notice, CancellationToken ct) =>
+        JobViews.Settings(await access.GetBoardChannelAsync(ct), await access.GetAdminRoleAsync(ct), (await jobs.ListTemplatesAsync(ct)).Count, notice);
+
+    public async Task<MenuPage> BuildAreasAsync(string? notice, CancellationToken ct)
+    {
+        var channels = new Dictionary<string, ulong>();
+        foreach (var (key, _, _) in JobAreas.All)
+        {
+            channels[key] = await access.GetAreaChannelAsync(key, ct);
+        }
+
+        return JobViews.AreaSettings(channels, notice);
+    }
+
+    public async Task<MenuPage> BuildDraftAsync(JobKind kind, string area, int level, long templateId, string? notice, CancellationToken ct) =>
+        JobViews.Draft(kind, JobAreas.Normalize(area), level, templateId, jobs.Accounts?.Tiers, await jobs.ListTemplatesAsync(ct), notice);
 }

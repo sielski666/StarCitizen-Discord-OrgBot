@@ -38,6 +38,15 @@ public sealed class TreasuryInteractions(TreasuryService treasury, TreasuryAcces
         await RespondAsync(TreasuryViews.History(await treasury.GetHistoryAsync(15)), ephemeral: true, allowedMentions: AllowedMentions.None);
     }
 
+    [ComponentInteraction("treasury:reconcile", ignoreGroupNames: true)]
+    public async Task ReconcileAsync()
+    {
+        if (await IsFinanceAsync())
+        {
+            await RespondAsync(TreasuryViews.Reconcile(await treasury.ReconcileAsync()), ephemeral: true);
+        }
+    }
+
     [ComponentInteraction("treasury:form:*", ignoreGroupNames: true)]
     public async Task OpenFormAsync(string kind)
     {

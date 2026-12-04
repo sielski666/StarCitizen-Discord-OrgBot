@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Add-on: IOUs (bonds) for payouts the treasury cannot cover yet. -->
+  <PropertyGroup>
+    <RootNamespace>OrgBot.Modules.Bonds</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.100" />
+  </ItemGroup>
+
+</Project>

@@ -8,4 +8,7 @@ public sealed class AddonServices(IServiceProvider services, ModuleManager addon
 {
     public T? GetActive<T>() where T : class, IAddonCapability =>
         services.GetServices<T>().FirstOrDefault(capability => addons.IsActive(capability.ProvidedBy));
+
+    public IReadOnlyList<T> GetAllActive<T>() where T : class, IAddonCapability =>
+        services.GetServices<T>().Where(capability => addons.IsActive(capability.ProvidedBy)).ToList();
 }

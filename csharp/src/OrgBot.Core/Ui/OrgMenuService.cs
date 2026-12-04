@@ -8,6 +8,7 @@ namespace OrgBot.Core.Ui;
 public sealed class OrgMenuService(
     ModuleManager addons,
     IEnumerable<IAddonMenu> menus,
+    IEnumerable<IAddonHealth> healthChecks,
     MenuStore store,
     global::Discord.WebSocket.DiscordSocketClient client,
     ILogger<OrgMenuService> logger)
@@ -26,13 +27,92 @@ public sealed class OrgMenuService(
         var entries = new List<MenuBuilder.AdminEntry>();
         foreach (var module in addons.Modules)
         {
-            var menu = menus.FirstOrDefault(m => string.Equals(m.AddonId, module.Info.Id, StringComparison.OrdinalIgnoreCase));
-            var hasSettings = menu is not null && await menu.BuildSettingsAsync(admin, ct) is not null;
-            entries.Add(new MenuBuilder.AdminEntry(module.Info.Id, module.Info.Name, module.Info.Description,
-                addons.IsActive(module.Info.Id), hasSettings, module.Info.DependsOn));
+            entries.Add(await EntryAsync(module, admin, ct));
         }
 
         return MenuBuilder.AdminPanel(entries, notice);
+    }
+
+    /// <summary>One feature's page, or null if it isn't installed.</summary>
+    public async Task<MenuPage?> BuildFeaturePageAsync(IGuildUser admin, string addonId, string? notice, CancellationToken ct)
+    {
+        if (addons.Modules.FirstOrDefault(m => string.Equals(m.Info.Id, addonId, StringComparison.OrdinalIgnoreCase)) is not { } module)
+        {
+            return null;
+        }
+
+        var neededBy = addons.Modules.Where(m => m.Info.DependsOn.Contains(module.Info.Id, StringComparer.OrdinalIgnoreCase))
+            .Select(m => m.Info.Name).ToList();
+        return MenuBuilder.FeaturePage(await EntryAsync(module, admin, ct), neededBy, notice);
+    }
+
+    private async Task<MenuBuilder.AdminEntry> EntryAsync(LoadedModule module, IGuildUser admin, CancellationToken ct)
+    {
+        var menu = menus.FirstOrDefault(m => string.Equals(m.AddonId, module.Info.Id, StringComparison.OrdinalIgnoreCase));
+        var hasSettings = menu is not null && await menu.BuildSettingsAsync(admin, ct) is not null;
+        return new MenuBuilder.AdminEntry(module.Info.Id, module.Info.Name, module.Info.Description,
+            addons.IsActive(module.Info.Id), hasSettings, module.Info.DependsOn);
+    }
+
+    /// <summary>Runs the core checks plus every switched-on feature's own checks.</summary>
+    public async Task<IReadOnlyList<MenuBuilder.HealthLine>> CheckHealthAsync(IGuild guild, CancellationToken ct)
+    {
+        var lines = new List<MenuBuilder.HealthLine>();
+        var me = await guild.GetCurrentUserAsync();
+        var p = me.GuildPermissions;
+        lines.Add(Line("Bot", "Basic permissions", p is { ViewChannel: true, SendMessages: true, EmbedLinks: true, ReadMessageHistory: true },
+            "Needs View Channels, Send Messages, Embed Links and Read Message History."));
+        lines.Add(Line("Bot", "Create channels", p.ManageChannels,
+            "Optional: give it **Manage Channels** so **Fix it for me** can create missing channels."));
+        lines.Add(Line("Bot", "Threads", p.CreatePublicThreads && p.SendMessagesInThreads,
+            "Optional: give it **Create Public Threads** for cash-out discussion threads."));
+        lines.Add(Line("Bot", "Org Menu", (await store.ListAsync(ct)).Count > 0,
+            "Not posted yet: run `/setup` in the channel where members should see it."));
+
+        foreach (var check in healthChecks.Where(h => addons.IsActive(h.AddonId)))
+        {
+            var name = addons.Modules.FirstOrDefault(m => m.Info.Id == check.AddonId)?.Info.Name ?? check.AddonId;
+            try
+            {
+                foreach (var item in await check.CheckAsync(guild, ct))
+                {
+                    lines.Add(new MenuBuilder.HealthLine(name, item.Label, item.Ok, item.Detail, item.CanAutoFix));
+                }
+            }
+            catch (Exception e)
+            {
+                logger.LogWarning(e, "Health check for {Addon} failed", check.AddonId);
+                lines.Add(new MenuBuilder.HealthLine(name, "Check", false, "The check itself failed; see the bot's log.", false));
+            }
+        }
+
+        return lines;
+
+        static MenuBuilder.HealthLine Line(string feature, string label, bool ok, string problem) =>
+            new(feature, label, ok, ok ? "OK" : problem, false);
+    }
+
+    /// <summary>Lets each feature fix the problems it can (usually by creating a channel). Returns what was done.</summary>
+    public async Task<IReadOnlyList<string>> FixHealthAsync(IGuild guild, CancellationToken ct)
+    {
+        var done = new List<string>();
+        foreach (var check in healthChecks.Where(h => addons.IsActive(h.AddonId)))
+        {
+            foreach (var item in (await check.CheckAsync(guild, ct)).Where(i => !i.Ok && i.CanAutoFix))
+            {
+                try
+                {
+                    done.Add(await check.FixAsync(guild, item.Key, ct));
+                }
+                catch (Exception e)
+                {
+                    logger.LogWarning(e, "Could not fix {Addon}/{Key}", check.AddonId, item.Key);
+                    done.Add($"Couldn't fix {item.Label}: the bot probably needs **Manage Channels**.");
+                }
+            }
+        }
+
+        return done;
     }
 
     /// <summary>Re-draws every posted Org Menu (after an add-on is switched on or off).</summary>

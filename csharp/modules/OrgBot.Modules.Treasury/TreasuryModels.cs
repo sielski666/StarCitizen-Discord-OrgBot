@@ -18,6 +18,12 @@ public sealed record MemberEarnings(long Total, IReadOnlyList<MemberPayout> Rece
 
 public sealed record MemberPayout(long Amount, string Source, string Reference, string? Description, DateTimeOffset PaidAt);
 
+/// <summary>The stored balance against the one the history adds up to.</summary>
+public sealed record TreasuryReconcile(long Stored, long FromHistory, DateTimeOffset? LastCorrected)
+{
+    public long Difference => Stored - FromHistory;
+}
+
 public enum TreasuryOutcome
 {
     Ok,

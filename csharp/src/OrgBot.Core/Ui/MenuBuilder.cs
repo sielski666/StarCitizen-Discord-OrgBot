@@ -38,18 +38,15 @@ public static class MenuBuilder
         return new MenuPage(embed, components.Build());
     }
 
-    /// <summary>Admin panel: switch each add-on on or off, and open its settings.</summary>
+    /// <summary>Admin panel: every feature with its state, a dropdown to open one, and the health check.</summary>
     public static MenuPage AdminPanel(IReadOnlyList<AdminEntry> addons, string? notice = null)
     {
         var embed = new EmbedBuilder()
             .WithTitle("Admin · Features")
             .WithColor(Accent)
+            .WithDescription((notice is null ? "" : notice + "\n\n") +
+                             "Pick a feature below to turn it on or off or change its settings. Run **Health check** after setting things up.")
             .WithFooter("Turning a feature off hides its buttons and keeps its data. To remove one completely, delete its folder and restart.");
-        if (notice is not null)
-        {
-            embed.WithDescription(notice);
-        }
-
         if (addons.Count == 0)
         {
             embed.AddField("Nothing installed", "Copy add-on folders into the bot's modules folder and restart.");
@@ -57,26 +54,81 @@ public static class MenuBuilder
 
         foreach (var addon in addons.Take(25))
         {
-            var needs = addon.DependsOn.Count > 0 ? $"\nNeeds: {string.Join(", ", addon.DependsOn)}" : "";
-            var text = (addon.Description + needs).Trim();
-            embed.AddField($"{(addon.Active ? "ON" : "OFF")} · {addon.Name}", text.Length > 0 ? text : "—"); // Discord rejects empty fields
+            embed.AddField($"{(addon.Active ? "🟢 ON" : "⚪ OFF")} · {addon.Name}", Field(addon.Description), inline: true);
         }
 
         var components = new ComponentBuilder();
-        var row = 0;
-        foreach (var addon in addons.Take(5)) // Discord allows 5 rows; one row per feature
+        if (addons.Count > 0)
         {
-            components.WithButton(addon.Active ? $"Turn off {addon.Name}" : $"Turn on {addon.Name}",
-                TogglePrefix + addon.AddonId, addon.Active ? ButtonStyle.Danger : ButtonStyle.Success, row: row);
-            if (addon.HasSettings)
-            {
-                components.WithButton($"{addon.Name} settings", SettingsPrefix + addon.AddonId, ButtonStyle.Secondary,
-                    disabled: !addon.Active, row: row);
-            }
-
-            row++;
+            components.WithSelectMenu(new SelectMenuBuilder()
+                .WithCustomId(FeatureId)
+                .WithPlaceholder("Choose a feature")
+                .WithOptions(addons.Take(25).Select(a => new SelectMenuOptionBuilder(
+                    Trim(a.Name, 100), a.AddonId, Trim(a.Active ? "On" : "Off", 100), new Emoji(a.Active ? "🟢" : "⚪"))).ToList()), row: 0);
         }
 
+        components.WithButton("Health check", HealthId, ButtonStyle.Primary, row: 1);
         return new MenuPage(embed.Build(), components.Build());
     }
+
+    /// <summary>One feature: what it does, what it needs, and its on/off and settings buttons.</summary>
+    public static MenuPage FeaturePage(AdminEntry addon, IReadOnlyList<string> neededBy, string? notice = null)
+    {
+        var embed = new EmbedBuilder()
+            .WithTitle($"{(addon.Active ? "🟢" : "⚪")} {addon.Name}")
+            .WithColor(Accent)
+            .WithDescription((notice is null ? "" : notice + "\n\n") + Field(addon.Description))
+            .AddField("Status", addon.Active ? "On" : "Off", inline: true);
+        if (addon.DependsOn.Count > 0)
+        {
+            embed.AddField("Needs", string.Join(", ", addon.DependsOn), inline: true);
+        }
+
+        if (neededBy.Count > 0)
+        {
+            embed.AddField("Needed by", string.Join(", ", neededBy), inline: true);
+        }
+
+        var components = new ComponentBuilder()
+            .WithButton(addon.Active ? $"Turn off {addon.Name}" : $"Turn on {addon.Name}", TogglePrefix + addon.AddonId,
+                addon.Active ? ButtonStyle.Danger : ButtonStyle.Success)
+            .WithButton("Settings", SettingsPrefix + addon.AddonId, ButtonStyle.Secondary, disabled: !addon.Active || !addon.HasSettings)
+            .WithButton("Back to all features", BackId, ButtonStyle.Secondary);
+        return new MenuPage(embed.Build(), components.Build());
+    }
+
+    public sealed record HealthLine(string Feature, string Label, bool Ok, string Detail, bool CanAutoFix);
+
+    /// <summary>Health check results, problems first, with a button to fix what the bot can fix itself.</summary>
+    public static MenuPage HealthReport(IReadOnlyList<HealthLine> lines, string? notice = null)
+    {
+        var problems = lines.Count(l => !l.Ok);
+        var fixable = lines.Count(l => !l.Ok && l.CanAutoFix);
+        var embed = new EmbedBuilder()
+            .WithTitle("Health check")
+            .WithColor(problems == 0 ? new Color(0x4A, 0xDE, 0x80) : new Color(0xF2, 0xA9, 0x3B))
+            .WithDescription((notice is null ? "" : notice + "\n\n") +
+                             (problems == 0 ? "Everything looks good. ✅" : $"**{problems}** thing(s) need attention." +
+                                 (fixable > 0 ? $" The bot can fix {fixable} of them: press **Fix it for me** (it creates the missing channels)." : "")));
+        foreach (var line in lines.OrderBy(l => l.Ok).ThenBy(l => l.Feature).Take(25))
+        {
+            embed.AddField($"{(line.Ok ? "✅" : "⚠️")} {line.Feature}: {line.Label}", Field(line.Detail));
+        }
+
+        var components = new ComponentBuilder()
+            .WithButton("Fix it for me", HealthFixId, ButtonStyle.Success, disabled: fixable == 0)
+            .WithButton("Check again", HealthAgainId, ButtonStyle.Secondary)
+            .WithButton("Back to all features", BackId, ButtonStyle.Secondary);
+        return new MenuPage(embed.Build(), components.Build());
+    }
+
+    public const string FeatureId = "core:feature";
+    public const string BackId = "core:admin-back";
+    public const string HealthId = "core:health";
+    public const string HealthFixId = "core:health-fix";
+    public const string HealthAgainId = "core:health-again";
+
+    private static string Field(string text) => string.IsNullOrWhiteSpace(text) ? "—" : Trim(text.Trim(), 1024); // Discord rejects empty fields
+
+    private static string Trim(string text, int max) => text.Length <= max ? text : text[..(max - 1)] + "…";
 }

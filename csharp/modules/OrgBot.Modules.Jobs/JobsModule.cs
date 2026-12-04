@@ -10,14 +10,17 @@ using OrgBot.Abstractions.Ui;
 namespace OrgBot.Modules.Jobs;
 
 /// <summary>
-/// Org job board, all through buttons: post a job (form), join/leave the crew, mark it complete, and Finance approves
-/// the payout, which pays the crew from the treasury when the Treasury add-on is on. Also <c>/jobs/api/*</c> for the overlay.
+/// Org jobs and events, all through buttons: post (pick options, fill a form), join/leave, mark complete, and Finance
+/// approves the payout. Events also get a Discord event whose "Interested" list signs people up. Uses the Treasury,
+/// IOUs and Accounts features when they're on. Also <c>/jobs/api/*</c> for the overlay.
 /// </summary>
 public sealed class JobsModule : IWebModule
 {
     private IDisposable? _cardUpdates;
+    private IDisposable? _discordEvents;
 
-    public ModuleInfo Info { get; } = new("jobs", "Job Board", "1.0.0", "Post org jobs, fill the crew, and pay them from the treasury when the job is done.");
+    public ModuleInfo Info { get; } = new("jobs", "Jobs & Events", "2.0.0",
+        "Post jobs and events, fill the crew, and pay everyone from the treasury when it is done.");
 
     public void ConfigureServices(IServiceCollection services, ModuleContext context)
     {
@@ -26,6 +29,8 @@ public sealed class JobsModule : IWebModule
         services.AddSingleton<JobsService>();
         services.AddSingleton<JobsAccess>();
         services.AddSingleton<JobCards>();
+        services.AddSingleton<JobEvents>();
+        services.AddSingleton<IAddonHealth, JobsHealth>();
         services.AddSingleton<JobsMenu>();
         services.AddSingleton<IAddonMenu>(sp => sp.GetRequiredService<JobsMenu>());
     }
@@ -34,12 +39,15 @@ public sealed class JobsModule : IWebModule
     {
         await services.GetRequiredService<JobsRepository>().EnsureSchemaAsync(cancellationToken);
         _cardUpdates = services.GetRequiredService<JobCards>().Start();
+        _discordEvents = services.GetRequiredService<JobEvents>().Start();
     }
 
     public Task StopAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         _cardUpdates?.Dispose();
         _cardUpdates = null;
+        _discordEvents?.Dispose();
+        _discordEvents = null;
         return Task.CompletedTask;
     }
 

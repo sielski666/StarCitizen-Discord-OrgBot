@@ -14,4 +14,7 @@ public interface IAddonServices
 {
     /// <summary>The capability, or null if no installed add-on provides it or the provider is switched off.</summary>
     T? GetActive<T>() where T : class, IAddonCapability;
+
+    /// <summary>Every provider of the capability whose add-on is switched on.</summary>
+    IReadOnlyList<T> GetAllActive<T>() where T : class, IAddonCapability;
 }

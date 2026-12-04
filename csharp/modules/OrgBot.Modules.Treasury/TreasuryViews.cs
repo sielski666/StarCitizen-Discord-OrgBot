@@ -31,7 +31,8 @@ public static class TreasuryViews
                 .WithButton("Add money", Id("form", "deposit"), ButtonStyle.Success, row: 1)
                 .WithButton("Take money out", Id("form", "withdraw"), ButtonStyle.Danger, row: 1)
                 .WithButton("Correct the balance", Id("form", "set"), ButtonStyle.Secondary, row: 1)
-                .WithButton("History", Id("history"), ButtonStyle.Secondary, row: 2);
+                .WithButton("History", Id("history"), ButtonStyle.Secondary, row: 2)
+                .WithButton("Check the books", Id("reconcile"), ButtonStyle.Secondary, row: 2);
         }
 
         return new MenuPage(embed, components.Build());
@@ -63,6 +64,13 @@ public static class TreasuryViews
             .WithButton("Stop announcing", Id("clear", "announce-channel"), ButtonStyle.Secondary, disabled: announceChannelId == 0, row: 2);
         return new MenuPage(embed, components.Build());
     }
+
+    public static string Reconcile(TreasuryReconcile r) =>
+        (r.Difference == 0
+            ? $"✅ The books balance: the history adds up to **{r.FromHistory:N0} aUEC**, the same as the balance."
+            : $"⚠️ The balance is **{r.Stored:N0} aUEC** but the history adds up to **{r.FromHistory:N0} aUEC** " +
+              $"(off by {r.Difference:N0}). Someone may have edited the database. Count the org's money and use **Correct the balance**.") +
+        (r.LastCorrected is { } at ? $"\nChecked from the last correction on {TimestampTag.FromDateTimeOffset(at, TimestampTagStyles.ShortDate)}." : "");
 
     public static string History(IReadOnlyList<TreasuryEntry> entries) =>
         entries.Count == 0 ? "No treasury changes yet." : string.Join('\n', entries.Select(Line));

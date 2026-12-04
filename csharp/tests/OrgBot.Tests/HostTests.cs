@@ -50,6 +50,9 @@ public sealed class HostTests : IDisposable
         Assert.Contains("jobs", ids);
         Assert.Contains("overlay", ids);
         Assert.Contains("treasury", ids);
+        Assert.Contains("accounts", ids);
+        Assert.Contains("bonds", ids);
+        Assert.Contains("stocks", ids);
         Assert.All(addons!, a => Assert.True(a.GetProperty("active").GetBoolean()));
     }
 
@@ -182,18 +185,31 @@ public sealed class HostTests : IDisposable
         // Real ids the screens produce must each find a handler.
         string[] buttons =
         [
-            "core:open:jobs", "core:admin", "core:toggle:jobs", "core:settings:treasury",
-            "jobs:post", "jobs:list:open", "jobs:list:mine", "jobs:list:payout", "jobs:view",
+            "core:open:jobs", "core:admin", "core:toggle:jobs", "core:settings:treasury", "core:admin-back", "core:feature",
+            "core:health", "core:health-again", "core:health-fix",
+            "jobs:new:job", "jobs:new:event", "jobs:draft:area:event:mining:5:0", "jobs:draft-next:job:general:0:3",
+            "jobs:crew:12", "jobs:crew-add:12", "jobs:crew-remove:12", "jobs:save-template:12", "jobs:templates", "jobs:template-delete",
+            "jobs:areas", "jobs:areas-back", "jobs:area-pick", "jobs:set-area:mining", "jobs:clear-area:mining", "jobs:list:open", "jobs:list:mine", "jobs:list:payout", "jobs:view",
             "jobs:join:12", "jobs:leave:12", "jobs:complete:12", "jobs:cancel:12", "jobs:cancel-yes:12",
             "jobs:approve:12", "jobs:approve-yes:12", "jobs:set-board", "jobs:set-admin-role", "jobs:clear:board",
             "treasury:earnings", "treasury:history", "treasury:form:deposit", "treasury:set-finance-role",
-            "treasury:set-announce-channel", "treasury:clear:finance-role",
+            "treasury:set-announce-channel", "treasury:clear:finance-role", "treasury:reconcile",
+            "accounts:history:42", "accounts:top", "accounts:lookup", "accounts:adjust-form:give:42", "accounts:sync:42",
+            "accounts:sync-all", "accounts:set-tier-role:5", "accounts:clear-tier-roles",
+            "bonds:redeem", "bonds:redeem-all", "bonds:list",
+            "stocks:form:buy", "stocks:mine", "stocks:withdraw", "stocks:market", "stocks:queue", "stocks:open", "stocks:controls",
+            "stocks:nudge:-100", "stocks:approve:3", "stocks:paid:3", "stocks:reject:3", "stocks:set-cashout-channel",
+            "stocks:clear-cashout-channel",
         ];
         var buttonPatterns = interactions.ComponentCommands.Select(c => c.Name).ToList();
         var formPatterns = interactions.ModalCommands.Select(c => c.Name).ToList();
         Assert.All(buttons, id => Assert.Single(buttonPatterns, p => Matches(p, id)));
-        Assert.All(new[] { "jobs:post-form", "treasury:submit:deposit" }, id => Assert.Single(formPatterns, p => Matches(p, id)));
-        Assert.All(buttonPatterns.Concat(formPatterns), p => Assert.Matches("^(core|jobs|treasury):", p)); // every id names its owner
+        Assert.All(new[]
+        {
+            "jobs:post-form:job:general", "jobs:post-event:mining:3", "jobs:template-name:12", "treasury:submit:deposit",
+            "accounts:adjust:give:42", "stocks:submit:buy", "stocks:reject-why:3",
+        }, id => Assert.Single(formPatterns, p => Matches(p, id)));
+        Assert.All(buttonPatterns.Concat(formPatterns), p => Assert.Matches("^(core|jobs|treasury|accounts|bonds|stocks):", p)); // every id names its owner
     }
 
     /// <summary>Discord.Net's wildcard rule: '*' stands for one chunk without spaces.</summary>
