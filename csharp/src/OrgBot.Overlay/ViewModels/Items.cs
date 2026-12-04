@@ -23,9 +23,6 @@ public sealed partial class ChannelItem(Channel channel) : ObservableObject
 
 public sealed class MessageItem
 {
-    private static readonly IBrush[] Palette =
-        new[] { "#2BD4FF", "#F2A93B", "#7CE08A", "#C792EA", "#FF7A85", "#6FB3FF", "#E6D36B" }.Select(c => (IBrush)Brush.Parse(c)).ToArray();
-
     public MessageItem(Message message, bool mentionsMe, bool continues)
     {
         Message = message;
@@ -51,7 +48,39 @@ public sealed class MessageItem
 
     public bool ShowHeader => !Continues;
 
-    public IBrush AuthorBrush => Palette[(int)((ulong.TryParse(Message.AuthorId, out var id) ? id : 0) % (ulong)Palette.Length)];
+    public IBrush AuthorBrush => Avatars.BrushFor(Message.AuthorId);
+
+    public IBrush AvatarBrush => Avatars.FillFor(Message.AuthorId);
+
+    public string Initials => Avatars.Initials(Message.AuthorName);
+}
+
+/// <summary>Coloured initials in place of avatar pictures (no image downloads, works over any connection).</summary>
+public static class Avatars
+{
+    private static readonly string[] Colors = ["#38D6FF", "#FFB547", "#6EE7A0", "#B794F6", "#FF7A93", "#6FA8FF", "#F5D76E"];
+
+    private static int Index(string id) => (int)((ulong.TryParse(id, out var n) ? n : (ulong)id.Length) % (ulong)Colors.Length);
+
+    public static IBrush BrushFor(string id) => Brush.Parse(Colors[Index(id)]);
+
+    public static IBrush FillFor(string id)
+    {
+        var c = Color.Parse(Colors[Index(id)]);
+        return new LinearGradientBrush
+        {
+            StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
+            EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
+            GradientStops = [new GradientStop(c, 0), new GradientStop(Color.FromArgb(255, (byte)(c.R * 0.55), (byte)(c.G * 0.55), (byte)(c.B * 0.7)), 1)],
+        };
+    }
+
+    public static string Initials(string name)
+    {
+        var parts = name.Split([' ', '_', '-', '.'], StringSplitOptions.RemoveEmptyEntries);
+        var letters = parts.Length >= 2 ? $"{parts[0][0]}{parts[1][0]}" : name.Length > 0 ? name[..Math.Min(2, name.Length)] : "?";
+        return letters.ToUpperInvariant();
+    }
 }
 
 public sealed class VoiceChannelItem(VoiceChannel channel, string? meId)
@@ -71,7 +100,13 @@ public sealed class VoiceMemberItem(VoiceMember member, bool isMe)
 {
     public string Name => member.Name + (isMe ? " (you)" : "");
 
-    public string Status => member.Deafened ? "🔇 deafened" : member.Muted ? "🎙 muted" : "";
+    public string Initials => Avatars.Initials(member.Name);
+
+    public IBrush AvatarBrush => Avatars.FillFor(member.Id);
+
+    public string Status => member.Deafened ? "deafened" : member.Muted ? "muted" : "";
+
+    public bool HasStatus => member.Deafened || member.Muted;
 
     public bool IsMe => isMe;
 }

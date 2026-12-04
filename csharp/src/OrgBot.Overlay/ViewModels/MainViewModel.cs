@@ -79,7 +79,7 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ModeText))]
     private bool _clickThrough;
 
-    public string ModeText => (ClickThrough ? "CLICK-THROUGH" : "INTERACTIVE") + $" · {KeyName(_settings.ToggleKey)} TO SWITCH";
+    public string ModeText => (ClickThrough ? "Click-through" : "Interactive") + $" · {KeyName(_settings.ToggleKey)}";
 
     // ---- tabs ----------------------------------------------------------------------------------------------------
 
@@ -578,9 +578,9 @@ public sealed partial class MainViewModel : ObservableObject
         var lines = new List<SummaryLine>();
         if (State.Account is { } account)
         {
-            lines.Add(new("ORG CREDITS", $"{account.Credits:N0}", "Paid into your account from jobs and IOUs."));
-            lines.Add(new("REPUTATION", $"{account.Reputation:N0}"));
-            Level = $"LEVEL {account.Level} · {account.Tier.ToUpperInvariant()}";
+            lines.Add(new("ORG CREDITS", $"{account.Credits:N0}", "From jobs and IOUs"));
+            lines.Add(new("REPUTATION", $"{account.Reputation:N0}", "Earned by finishing jobs"));
+            Level = $"Level {account.Level} · {account.Tier}";
             // Reputation needed per level = (reputation + still needed) / (level + 1).
             var span = Math.Max(1, (account.Reputation + account.ReputationToNextLevel) / Math.Max(1, account.Level + 1));
             LevelProgress = Math.Clamp(1.0 - account.ReputationToNextLevel / (double)span, 0, 1);
@@ -594,13 +594,13 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (State.Bonds.Count > 0)
         {
-            lines.Add(new("IOUS OWED TO YOU", $"{State.Bonds.Sum(b => b.Amount):N0} aUEC", $"{State.Bonds.Count} IOU(s). Cash them in from IOUs in Discord."));
+            lines.Add(new("IOUS OWED", $"{State.Bonds.Sum(b => b.Amount):N0}", $"{State.Bonds.Count} IOU(s) · cash in via Discord"));
         }
 
         if (State.Holding is { Shares: > 0 } holding && State.Market is { } market)
         {
-            lines.Add(new("STOCKS", $"{holding.Shares:N0}", $"Worth about {holding.Shares * market.Price:N0} aUEC" +
-                                                             (holding.Locked > 0 ? $" · {holding.Locked:N0} waiting to be cashed out" : "")));
+            lines.Add(new("STOCKS", $"{holding.Shares:N0}", $"Worth ~{holding.Shares * market.Price:N0} aUEC" +
+                                                             (holding.Locked > 0 ? $" · {holding.Locked:N0} cashing out" : "")));
         }
 
         if (State.Market is { } m)
@@ -610,7 +610,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (State.Treasury is { } treasury)
         {
-            lines.Add(new("ORG TREASURY", $"{treasury.Balance:N0} aUEC"));
+            lines.Add(new("ORG TREASURY", $"{treasury.Balance:N0}", "aUEC"));
         }
 
         AccountLines.ReplaceWith(lines);

@@ -1,20 +1,41 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- The overlay's skin: dark glass panels, thin cyan lines, amber for money and warnings. -->
+  <!--
+    The overlay's skin: frosted dark glass, rounded cards, a cyan-to-blue accent and warm amber for money and alerts.
+  -->
   <Styles.Resources>
-    <SolidColorBrush x:Key="HudBg" Color="#E6091016" />
-    <SolidColorBrush x:Key="HudPanel" Color="#B30F1B26" />
-    <SolidColorBrush x:Key="HudPanelHi" Color="#CC14283A" />
-    <SolidColorBrush x:Key="HudLine" Color="#3329C6EE" />
-    <SolidColorBrush x:Key="HudLineHi" Color="#992BD4FF" />
-    <SolidColorBrush x:Key="HudAccent" Color="#2BD4FF" />
-    <SolidColorBrush x:Key="HudAmber" Color="#F2A93B" />
-    <SolidColorBrush x:Key="HudText" Color="#D6ECF7" />
-    <SolidColorBrush x:Key="HudDim" Color="#7A97AA" />
-    <SolidColorBrush x:Key="HudGood" Color="#5BE38A" />
-    <SolidColorBrush x:Key="HudBad" Color="#FF6B78" />
+    <LinearGradientBrush x:Key="HudBg" StartPoint="0%,0%" EndPoint="100%,100%">
+      <GradientStop Color="#EE0C141D" Offset="0" />
+      <GradientStop Color="#EE0A1019" Offset="0.6" />
+      <GradientStop Color="#EE111A2A" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="HudAccentFill" StartPoint="0%,0%" EndPoint="100%,100%">
+      <GradientStop Color="#38D6FF" Offset="0" />
+      <GradientStop Color="#5B7CFF" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="HudAccentSoft" StartPoint="0%,0%" EndPoint="100%,100%">
+      <GradientStop Color="#3338D6FF" Offset="0" />
+      <GradientStop Color="#265B7CFF" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="HudAmberFill" StartPoint="0%,0%" EndPoint="100%,100%">
+      <GradientStop Color="#FFC45C" Offset="0" />
+      <GradientStop Color="#FF8A3D" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="HudCard" Color="#0DFFFFFF" />
+    <SolidColorBrush x:Key="HudCardHover" Color="#16FFFFFF" />
+    <SolidColorBrush x:Key="HudStroke" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="HudStrokeHi" Color="#2EFFFFFF" />
+    <SolidColorBrush x:Key="HudLine" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="HudLineHi" Color="#2EFFFFFF" />
+    <SolidColorBrush x:Key="HudAccent" Color="#38D6FF" />
+    <SolidColorBrush x:Key="HudAmber" Color="#FFB547" />
+    <SolidColorBrush x:Key="HudText" Color="#EAF2F8" />
+    <SolidColorBrush x:Key="HudDim" Color="#8B9BAE" />
+    <SolidColorBrush x:Key="HudGood" Color="#4ADE80" />
+    <SolidColorBrush x:Key="HudBad" Color="#FF6B81" />
   </Styles.Resources>
 
+  <!-- Text -->
   <Style Selector="TextBlock, SelectableTextBlock">
     <Setter Property="Foreground" Value="{StaticResource HudText}" />
     <Setter Property="FontSize" Value="13" />
@@ -22,16 +43,20 @@
   <Style Selector="TextBlock.kicker">
     <Setter Property="FontSize" Value="10" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="LetterSpacing" Value="1.6" />
+    <Setter Property="LetterSpacing" Value="1.2" />
     <Setter Property="Foreground" Value="{StaticResource HudDim}" />
   </Style>
   <Style Selector="TextBlock.title">
     <Setter Property="FontSize" Value="15" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
+  <Style Selector="TextBlock.big">
+    <Setter Property="FontSize" Value="22" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
   <Style Selector="TextBlock.dim">
     <Setter Property="Foreground" Value="{StaticResource HudDim}" />
-    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontSize" Value="11.5" />
   </Style>
   <Style Selector="TextBlock.amber">
     <Setter Property="Foreground" Value="{StaticResource HudAmber}" />
@@ -42,126 +67,233 @@
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
-  <!-- Panels with a bright corner tick, like a cockpit MFD. -->
-  <Style Selector="Border.panel">
-    <Setter Property="Background" Value="{StaticResource HudPanel}" />
-    <Setter Property="BorderBrush" Value="{StaticResource HudLine}" />
+  <!-- Cards -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{StaticResource HudCard}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HudStroke}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Padding" Value="10" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="14,12" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.15" />
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+      </Transitions>
+    </Setter>
   </Style>
-  <Style Selector="Border.tick">
-    <Setter Property="BorderBrush" Value="{StaticResource HudAccent}" />
-    <Setter Property="BorderThickness" Value="2,2,0,0" />
-    <Setter Property="Width" Value="10" />
-    <Setter Property="Height" Value="10" />
-    <Setter Property="HorizontalAlignment" Value="Left" />
-    <Setter Property="VerticalAlignment" Value="Top" />
-    <Setter Property="IsHitTestVisible" Value="False" />
+  <Style Selector="Border.card.hover:pointerover">
+    <Setter Property="Background" Value="{StaticResource HudCardHover}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HudStrokeHi}" />
+  </Style>
+  <Style Selector="Border.hero">
+    <Setter Property="Background" Value="{StaticResource HudAccentSoft}" />
+    <Setter Property="BorderBrush" Value="#4038D6FF" />
+  </Style>
+
+  <!-- Pills and badges -->
+  <Style Selector="Border.pill">
+    <Setter Property="Background" Value="#14FFFFFF" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.pill > TextBlock">
+    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Border.chip">
+    <Setter Property="Background" Value="#0FFFFFFF" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="7,2" />
+    <Setter Property="Margin" Value="0,0,6,4" />
+  </Style>
+  <Style Selector="Border.chip > TextBlock">
+    <Setter Property="FontSize" Value="11.5" />
   </Style>
   <Style Selector="Border.badge">
-    <Setter Property="Background" Value="{StaticResource HudAmber}" />
+    <Setter Property="Background" Value="{StaticResource HudAmberFill}" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="5,0" />
     <Setter Property="MinWidth" Value="16" />
     <Setter Property="Height" Value="16" />
+    <Setter Property="BoxShadow" Value="0 0 8 0 #66FF8A3D" />
   </Style>
   <Style Selector="Border.badge > TextBlock">
-    <Setter Property="Foreground" Value="#0A1016" />
+    <Setter Property="Foreground" Value="#1A0E02" />
     <Setter Property="FontSize" Value="10" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
-  <!-- Buttons: outlined, uppercase. .primary is filled cyan. -->
+  <!-- Avatars -->
+  <Style Selector="Border.avatar">
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="CornerRadius" Value="16" />
+  </Style>
+  <Style Selector="Border.avatar.small">
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+  <Style Selector="Border.avatar > TextBlock">
+    <Setter Property="Foreground" Value="#0B1118" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.avatar.small > TextBlock">
+    <Setter Property="FontSize" Value="9.5" />
+  </Style>
+
+  <!-- Buttons: soft ghost by default, .primary is the accent gradient. -->
   <Style Selector="Button">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="{StaticResource HudLineHi}" />
+    <Setter Property="Background" Value="#12FFFFFF" />
+    <Setter Property="BorderBrush" Value="{StaticResource HudStroke}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="0" />
-    <Setter Property="Foreground" Value="{StaticResource HudAccent}" />
-    <Setter Property="FontSize" Value="11" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Foreground" Value="{StaticResource HudText}" />
+    <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="Padding" Value="14,7" />
   </Style>
   <Style Selector="Button:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#262BD4FF" />
-    <Setter Property="BorderBrush" Value="{StaticResource HudAccent}" />
+    <Setter Property="Background" Value="#22FFFFFF" />
+    <Setter Property="BorderBrush" Value="{StaticResource HudStrokeHi}" />
     <Setter Property="Foreground" Value="{StaticResource HudText}" />
   </Style>
+  <Style Selector="Button:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.97)" />
+  </Style>
   <Style Selector="Button:disabled /template/ ContentPresenter">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="{StaticResource HudLine}" />
-    <Setter Property="Foreground" Value="{StaticResource HudDim}" />
+    <Setter Property="Background" Value="#08FFFFFF" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="#5E6B7A" />
   </Style>
   <Style Selector="Button.primary">
-    <Setter Property="Background" Value="{StaticResource HudAccent}" />
-    <Setter Property="Foreground" Value="#081016" />
+    <Setter Property="Background" Value="{StaticResource HudAccentFill}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="#06121C" />
   </Style>
   <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#7FE6FF" />
-    <Setter Property="Foreground" Value="#081016" />
+    <Setter Property="Background" Value="{StaticResource HudAccentFill}" />
+    <Setter Property="Foreground" Value="#06121C" />
+    <Setter Property="BoxShadow" Value="0 0 14 0 #6638D6FF" />
+  </Style>
+  <Style Selector="Button.primary:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="#12FFFFFF" />
+    <Setter Property="Foreground" Value="#5E6B7A" />
   </Style>
   <Style Selector="Button.icon">
+    <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="8,4" />
     <Setter Property="FontSize" Value="13" />
     <Setter Property="Foreground" Value="{StaticResource HudDim}" />
   </Style>
+  <Style Selector="Button.icon:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#1AFFFFFF" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.close:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#CCE5484D" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
   <Style Selector="Button.link">
+    <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Padding" Value="0" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{StaticResource HudDim}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
   </Style>
 
+  <!-- Inputs -->
   <Style Selector="TextBox">
-    <Setter Property="Background" Value="#99060B10" />
-    <Setter Property="BorderBrush" Value="{StaticResource HudLine}" />
-    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Background" Value="#0FFFFFFF" />
+    <Setter Property="BorderBrush" Value="{StaticResource HudStroke}" />
+    <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Foreground" Value="{StaticResource HudText}" />
     <Setter Property="FontSize" Value="13" />
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="#14FFFFFF" />
+    <Setter Property="BorderBrush" Value="{StaticResource HudStrokeHi}" />
   </Style>
   <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-    <Setter Property="Background" Value="#CC060B10" />
+    <Setter Property="Background" Value="#14FFFFFF" />
     <Setter Property="BorderBrush" Value="{StaticResource HudAccent}" />
+    <Setter Property="BorderThickness" Value="1" />
   </Style>
   <Style Selector="ComboBox">
-    <Setter Property="Background" Value="#99060B10" />
-    <Setter Property="BorderBrush" Value="{StaticResource HudLine}" />
-    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Background" Value="#0FFFFFFF" />
+    <Setter Property="BorderBrush" Value="{StaticResource HudStroke}" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="12,7" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
   </Style>
-  <Style Selector="ProgressBar">
+  <Style Selector="ToggleButton.bell">
+    <Setter Property="Background" Value="#0FFFFFFF" />
+    <Setter Property="BorderBrush" Value="{StaticResource HudStroke}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="Foreground" Value="{StaticResource HudDim}" />
+  </Style>
+  <Style Selector="ToggleButton.bell:checked /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource HudAccentSoft}" />
+    <Setter Property="BorderBrush" Value="#6638D6FF" />
     <Setter Property="Foreground" Value="{StaticResource HudAccent}" />
-    <Setter Property="Background" Value="{StaticResource HudLine}" />
-    <Setter Property="CornerRadius" Value="0" />
-    <Setter Property="Height" Value="4" />
-    <Setter Property="MinHeight" Value="4" />
+  </Style>
+  <Style Selector="ProgressBar">
+    <Setter Property="Foreground" Value="{StaticResource HudAccentFill}" />
+    <Setter Property="Background" Value="#1AFFFFFF" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Height" Value="8" />
+    <Setter Property="MinHeight" Value="8" />
   </Style>
 
-  <!-- Side rail tabs. -->
+  <!-- Side rail: rounded icon tiles, the selected one lit with the accent gradient. -->
   <Style Selector="TabControl">
     <Setter Property="Padding" Value="0" />
   </Style>
+  <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter">
+    <Setter Property="Margin" Value="8,8,0,8" />
+  </Style>
   <Style Selector="TabItem">
     <Setter Property="MinHeight" Value="0" />
-    <Setter Property="Height" Value="56" />
-    <Setter Property="Width" Value="56" />
+    <Setter Property="Height" Value="52" />
+    <Setter Property="Width" Value="52" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="Margin" Value="0" />
-    <Setter Property="FontSize" Value="10" />
+    <Setter Property="Margin" Value="0,0,0,6" />
+    <Setter Property="CornerRadius" Value="14" />
     <Setter Property="Foreground" Value="{StaticResource HudDim}" />
     <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="TabItem /template/ Border#PART_SelectedPipe">
-    <Setter Property="Background" Value="{StaticResource HudAccent}" />
+    <Setter Property="IsVisible" Value="False" />
   </Style>
-  <Style Selector="TabItem:selected">
-    <Setter Property="Background" Value="#1A2BD4FF" />
-    <Setter Property="Foreground" Value="{StaticResource HudAccent}" />
+  <Style Selector="TabItem /template/ Border#PART_LayoutRoot">
+    <Setter Property="CornerRadius" Value="14" />
   </Style>
   <Style Selector="TabItem:pointerover /template/ Border#PART_LayoutRoot">
-    <Setter Property="Background" Value="#142BD4FF" />
+    <Setter Property="Background" Value="#12FFFFFF" />
+  </Style>
+  <Style Selector="TabItem:selected /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{StaticResource HudAccentSoft}" />
+    <Setter Property="BoxShadow" Value="inset 0 0 0 1 #4D38D6FF" />
+  </Style>
+  <Style Selector="TabItem:selected">
+    <Setter Property="Foreground" Value="{StaticResource HudAccent}" />
+  </Style>
+  <Style Selector="TabItem:selected:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{StaticResource HudAccentSoft}" />
   </Style>
   <Style Selector="TabItem TextBlock.glyph">
     <Setter Property="FontSize" Value="17" />
@@ -169,14 +301,18 @@
     <Setter Property="Foreground" Value="{Binding $parent[TabItem].Foreground}" />
   </Style>
   <Style Selector="TabItem TextBlock.label">
-    <Setter Property="FontSize" Value="9" />
-    <Setter Property="LetterSpacing" Value="1.2" />
+    <Setter Property="FontSize" Value="9.5" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,2,0,0" />
     <Setter Property="Foreground" Value="{Binding $parent[TabItem].Foreground}" />
   </Style>
 
+  <!-- Thin, quiet scrollbars -->
   <Style Selector="ScrollViewer">
     <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+  </Style>
+  <Style Selector="ScrollBar">
+    <Setter Property="AllowAutoHide" Value="True" />
   </Style>
 </Styles>

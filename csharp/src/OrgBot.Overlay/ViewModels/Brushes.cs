@@ -6,17 +6,25 @@ namespace OrgBot.Overlay.ViewModels;
 /// <summary>Small value converters used by the window.</summary>
 public static class Brushes
 {
-    private static readonly IBrush Amber = Brush.Parse("#F2A93B");
-    private static readonly IBrush AmberFill = Brush.Parse("#1FF2A93B");
-    private static readonly IBrush Cyan = Brush.Parse("#2BD4FF");
-    private static readonly IBrush Line = Brush.Parse("#3329C6EE");
-    private static readonly IBrush Text = Brush.Parse("#D6ECF7");
+    private static readonly IBrush Amber = Brush.Parse("#FFB547");
+    private static readonly IBrush AmberLine = Brush.Parse("#59FFB547");
+    private static readonly IBrush AmberFill = Brush.Parse("#17FFB547");
+    private static readonly IBrush Cyan = Brush.Parse("#38D6FF");
+    private static readonly IBrush CyanLine = Brush.Parse("#4038D6FF");
+    private static readonly IBrush Green = Brush.Parse("#4ADE80");
+    private static readonly IBrush Line = Brush.Parse("#14FFFFFF");
+    private static readonly IBrush Text = Brush.Parse("#EAF2F8");
 
-    public static readonly IValueConverter MentionLine = new FuncValueConverter<bool, IBrush>(m => m ? Amber : Avalonia.Media.Brushes.Transparent);
+    public static readonly IValueConverter MentionLine = new FuncValueConverter<bool, IBrush>(m => m ? AmberLine : Avalonia.Media.Brushes.Transparent);
 
     public static readonly IValueConverter MentionFill = new FuncValueConverter<bool, IBrush>(m => m ? AmberFill : Avalonia.Media.Brushes.Transparent);
 
-    public static readonly IValueConverter ToastLine = new FuncValueConverter<bool, IBrush>(important => important ? Amber : Cyan);
+    public static readonly IValueConverter ToastLine = new FuncValueConverter<bool, IBrush>(important => important ? AmberLine : CyanLine);
+
+    public static readonly IValueConverter ToastDot = new FuncValueConverter<bool, IBrush>(important => important ? Amber : Cyan);
+
+    /// <summary>Green while the overlay can be used, amber while clicks go through to the game.</summary>
+    public static readonly IValueConverter ModeDot = new FuncValueConverter<bool, IBrush>(clickThrough => clickThrough ? Amber : Green);
 
     public static readonly IValueConverter MeText = new FuncValueConverter<bool, IBrush>(me => me ? Cyan : Text);
 
