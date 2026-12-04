@@ -9,10 +9,11 @@ namespace OrgBot.Core.Discord;
 /// <summary>
 /// The bot's only slash command: an admin posts the Org Menu once, and members use its buttons from then on.
 /// </summary>
+[Group("setup", "Set up the org bot.")]
+[DefaultMemberPermissions(GuildPermission.ManageGuild)]
 public sealed class SetupCommand(OrgMenuService menus, MenuStore store) : InteractionModuleBase<SocketInteractionContext>
 {
-    [SlashCommand("setup", "Post the Org Menu (buttons for every feature) in this channel.")]
-    [DefaultMemberPermissions(GuildPermission.ManageGuild)]
+    [SlashCommand("start", "Post the Org Menu (buttons for every feature) in this channel.")]
     [RequireUserPermission(GuildPermission.ManageGuild)]
     [RequireContext(ContextType.Guild)]
     public async Task SetupAsync()

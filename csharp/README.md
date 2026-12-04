@@ -2,7 +2,7 @@
 
 A modular Discord bot for Star Citizen orgs, written in C# on .NET 10 with [Discord.Net](https://github.com/discord-net/Discord.Net).
 
-**Members never type commands.** An admin runs `/setup` once in a channel, and the bot posts an **Org Menu** with a button
+**Members never type commands.** An admin runs `/setup start` once in a channel, and the bot posts an **Org Menu** with a button
 for each feature. Everything after that is buttons, short forms and dropdowns. Each person only sees the buttons they're
 allowed to use, and anything that can't be undone asks "Are you sure?" first.
 
@@ -91,7 +91,7 @@ Amounts can be typed the way people say them: `250000`, `250,000`, `250k`, `1.5m
    dotnet build        # also builds the add-ons into artifacts/modules/
    dotnet run --project src/OrgBot.Core
    ```
-5. In Discord, in the channel where the menu should live, run **`/setup`** (needs Manage Server) and pin the message.
+5. In Discord, in the channel where the menu should live, run **`/setup start`** (needs Manage Server) and pin the message.
 6. Press **Admin** → **Treasury settings** to pick the Finance role, and **Jobs settings** to pick the job board channel.
 
 Without a token, the bot still starts its web API. That's handy for working on add-ons.
@@ -121,7 +121,7 @@ from dropdowns under **Admin** in the Org Menu.
 | Setting | Meaning |
 |---|---|
 | `Discord:Token` | Bot token. |
-| `Discord:GuildId` | Your org's server id. `/setup` registers there instantly (global registration can take an hour). |
+| `Discord:GuildId` | Your org's server id. `/setup start` registers there instantly (global registration can take an hour). |
 | `Urls` | Where the web API listens (default `http://localhost:5080`). |
 | `Modules:Directory` | Folder of add-on folders (default `modules`). |
 | `Modules:Enabled` / `Modules:Disabled` | Allow-list / block-list of add-on ids, checked at start-up. Excluded add-ons aren't loaded at all. For day-to-day on/off, use the Admin button. |

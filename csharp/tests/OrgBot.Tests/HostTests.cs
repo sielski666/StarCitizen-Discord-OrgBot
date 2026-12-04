@@ -180,7 +180,7 @@ public sealed class HostTests : IDisposable
             await interactions.AddModulesAsync(addon.Assembly, services);
         }
 
-        Assert.Equal(["setup"], interactions.SlashCommands.Select(c => c.Name));
+        Assert.Equal(["setup start"], interactions.SlashCommands.Select(c => $"{c.Module.SlashGroupName} {c.Name}"));
 
         // Real ids the screens produce must each find a handler.
         string[] buttons =

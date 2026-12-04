@@ -67,7 +67,7 @@ public sealed class OrgMenuService(
         lines.Add(Line("Bot", "Threads", p.CreatePublicThreads && p.SendMessagesInThreads,
             "Optional: give it **Create Public Threads** for cash-out discussion threads."));
         lines.Add(Line("Bot", "Org Menu", (await store.ListAsync(ct)).Count > 0,
-            "Not posted yet: run `/setup` in the channel where members should see it."));
+            "Not posted yet: run `/setup start` in the channel where members should see it."));
 
         foreach (var check in healthChecks.Where(h => addons.IsActive(h.AddonId)))
         {
