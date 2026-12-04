@@ -26,6 +26,15 @@ public sealed class OverlaySettings
     /// <summary>Key that switches between "click through to the game" and "use the overlay". Windows virtual-key code.</summary>
     public int ToggleKey { get; set; } = 0x79; // F10
 
+    /// <summary>Key that hides or shows the whole overlay. Windows virtual-key code.</summary>
+    public int HideKey { get; set; } = 0x78; // F9
+
+    /// <summary>Hide the overlay while Star Citizen is running but another program is in front (alt-tabbed).</summary>
+    public bool AutoHide { get; set; } = true;
+
+    /// <summary>The game's process name, without ".exe".</summary>
+    public string GameProcess { get; set; } = "StarCitizen";
+
     public string? LastChannelId { get; set; }
 
     public List<string> LoudChannels { get; set; } = [];

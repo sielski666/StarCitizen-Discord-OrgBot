@@ -3,8 +3,8 @@ using System.Runtime.InteropServices;
 namespace OrgBot.Overlay.Platform;
 
 /// <summary>
-/// Windows-only tricks: let mouse clicks pass through the overlay to the game, read the toggle key while the game
-/// has focus, and play the notification sound. Everything is a harmless no-op on other systems.
+/// Windows-only tricks: let mouse clicks pass through the overlay to the game, read the hotkeys while the game
+/// has focus, see which program is in front, hide and show without stealing focus, and play the notification sound. Everything is a harmless no-op on other systems.
 /// </summary>
 internal static partial class WindowsOverlay
 {
@@ -32,6 +32,36 @@ internal static partial class WindowsOverlay
     /// <summary>True while the key is held down, even when another program (the game) has focus.</summary>
     public static bool IsKeyDown(int virtualKey) => Supported && (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
 
+    /// <summary>Hides or shows the window without taking focus away from the game.</summary>
+    public static bool SetShown(IntPtr hwnd, bool shown)
+    {
+        if (!Supported || hwnd == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        ShowWindow(hwnd, shown ? 4 /* SW_SHOWNOACTIVATE */ : 0 /* SW_HIDE */);
+        return true;
+    }
+
+    /// <summary>The process id of the window in front, or 0.</summary>
+    public static int ForegroundProcessId()
+    {
+        if (!Supported)
+        {
+            return 0;
+        }
+
+        var hwnd = GetForegroundWindow();
+        if (hwnd == IntPtr.Zero)
+        {
+            return 0;
+        }
+
+        GetWindowThreadProcessId(hwnd, out var pid);
+        return (int)pid;
+    }
+
     public static void Ding()
     {
         if (Supported)
@@ -48,6 +78,16 @@ internal static partial class WindowsOverlay
 
     [LibraryImport("user32.dll")]
     private static partial short GetAsyncKeyState(int virtualKey);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr GetForegroundWindow();
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ShowWindow(IntPtr hwnd, int command);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

@@ -285,3 +285,25 @@ public sealed class OverlayClientTests : IDisposable
         throw new InvalidOperationException("Could not find the solution folder");
     }
 }
+
+public sealed class OverlayVisibilityTests
+{
+    [Theory]
+    [InlineData(true, false, false, true, false)]  // hidden with the key: always hidden
+    [InlineData(true, true, true, true, false)]
+    [InlineData(false, true, true, false, false)]  // alt-tabbed out of a running game: hidden
+    [InlineData(false, true, true, true, true)]    // back in the game (or clicking the overlay): shown
+    [InlineData(false, true, false, false, true)]  // game not running: stay on the desktop
+    [InlineData(false, false, true, false, true)]  // auto-hide switched off
+    public void Overlay_shows_and_hides(bool hiddenByKey, bool autoHide, bool gameRunning, bool inFront, bool expected) =>
+        Assert.Equal(expected, OverlayVisibility.ShouldShow(hiddenByKey, autoHide, gameRunning, inFront));
+
+    [Fact]
+    public void Hide_key_and_auto_hide_have_sensible_defaults()
+    {
+        var settings = new OverlaySettings();
+        Assert.Equal(0x78, settings.HideKey);
+        Assert.True(settings.AutoHide);
+        Assert.Equal("StarCitizen", settings.GameProcess);
+    }
+}

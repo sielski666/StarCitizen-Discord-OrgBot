@@ -15,6 +15,12 @@ public sealed partial class MainWindow : Window
     private readonly OverlaySettings _settings;
     private readonly DispatcherTimer _keyPoll = new() { Interval = TimeSpan.FromMilliseconds(40) };
     private bool _keyWasDown;
+    private bool _hideKeyWasDown;
+    private bool _hiddenByKey;
+    private bool _shown = true;
+    private bool _gameRunning;
+    private int _gameCheckCountdown;
+    private readonly int _ownProcessId = Environment.ProcessId;
 
     // For the XAML previewer.
     public MainWindow() : this(new MainViewModel(new OverlaySettings(), _ => { }), new OverlaySettings())
@@ -84,16 +90,102 @@ public sealed partial class MainWindow : Window
         base.OnClosing(e);
     }
 
-    /// <summary>The toggle key works while the game has focus, so it's read straight from the keyboard.</summary>
+    /// <summary>
+    /// The hotkeys work while the game has focus, so they're read straight from the keyboard. Also hides the overlay
+    /// while you're alt-tabbed out of a running game.
+    /// </summary>
     private void PollToggleKey()
     {
         var down = WindowsOverlay.IsKeyDown(_settings.ToggleKey);
-        if (down && !_keyWasDown)
+        if (down && !_keyWasDown && _shown)
         {
             SetClickThrough(!_vm.ClickThrough);
         }
 
         _keyWasDown = down;
+
+        var hideDown = WindowsOverlay.IsKeyDown(_settings.HideKey);
+        if (hideDown && !_hideKeyWasDown)
+        {
+            _hiddenByKey = !_hiddenByKey;
+        }
+
+        _hideKeyWasDown = hideDown;
+
+        // Looking for the game's process is slower than the rest, so only every couple of seconds.
+        if (--_gameCheckCountdown <= 0)
+        {
+            _gameCheckCountdown = 50;
+            _gameRunning = WindowsOverlay.Supported && IsGameRunning();
+        }
+
+        var front = WindowsOverlay.ForegroundProcessId();
+        var gameOrUsInFront = front == _ownProcessId || (front != 0 && IsGame(front));
+        ApplyShown(OverlayVisibility.ShouldShow(_hiddenByKey, _settings.AutoHide, _gameRunning, gameOrUsInFront));
+    }
+
+    private void ApplyShown(bool shown)
+    {
+        if (shown == _shown)
+        {
+            return;
+        }
+
+        _shown = shown;
+        var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        if (!WindowsOverlay.SetShown(handle, shown))
+        {
+            // Other systems: fade out instead, and come back at the glass level the member last picked.
+            if (!shown)
+            {
+                _opacityBeforeHide = Opacity;
+            }
+
+            Opacity = shown ? _opacityBeforeHide : 0;
+        }
+
+        if (shown)
+        {
+            Topmost = false;
+            Topmost = true;
+        }
+    }
+
+    private bool IsGameRunning()
+    {
+        var processes = System.Diagnostics.Process.GetProcessesByName(_settings.GameProcess);
+        foreach (var p in processes)
+        {
+            p.Dispose();
+        }
+
+        return processes.Length > 0;
+    }
+
+    private int _gamePid;
+    private double _opacityBeforeHide = 1;
+
+    private bool IsGame(int pid)
+    {
+        if (pid == _gamePid)
+        {
+            return true;
+        }
+
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(pid);
+            if (string.Equals(process.ProcessName, _settings.GameProcess, StringComparison.OrdinalIgnoreCase))
+            {
+                _gamePid = pid;
+                return true;
+            }
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+        }
+
+        return false;
     }
 
     private void SetClickThrough(bool on)

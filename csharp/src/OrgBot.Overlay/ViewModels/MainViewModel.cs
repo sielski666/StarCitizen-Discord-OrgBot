@@ -79,7 +79,7 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ModeText))]
     private bool _clickThrough;
 
-    public string ModeText => (ClickThrough ? "Click-through" : "Interactive") + $" · {KeyName(_settings.ToggleKey)}";
+    public string ModeText => (ClickThrough ? "Click-through" : "Interactive") + $" · {KeyName(_settings.ToggleKey)}  ·  Hide {KeyName(_settings.HideKey)}";
 
     // ---- tabs ----------------------------------------------------------------------------------------------------
 

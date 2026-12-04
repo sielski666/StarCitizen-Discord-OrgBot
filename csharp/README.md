@@ -232,6 +232,11 @@ A see-through window that sits on top of Star Citizen. Run the game in **Borderl
 - **Me:** your level and progress, Org Credits, reputation, IOUs owed to you, stocks, and the org treasury.
 - **F10** switches between *click-through* (the mouse goes to the game) and *interactive* (use the overlay). Drag the
   header to move it, the corner to resize it, and **GLASS − / +** to make it more or less see-through.
+- **F9** hides or shows the whole overlay.
+- **Auto-hide:** while Star Citizen is running, the overlay hides when you alt-tab to another program and comes back when
+  you return to the game. When the game isn't running it stays on the desktop. The keys (`ToggleKey`, `HideKey`, as
+  Windows virtual-key codes), `AutoHide` and `GameProcess` can be changed in `settings.json`.
+- The game must be in **Borderless** (or Windowed) mode. In exclusive Fullscreen nothing can draw on top of it.
 - Tabs for features the org has switched off are hidden, and appear as soon as an admin switches them on.
 
 **Sign-in:** enter the bot's address and press **Sign in with Discord**. The browser opens, you approve, and the overlay
