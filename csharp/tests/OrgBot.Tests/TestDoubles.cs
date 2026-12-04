@@ -46,4 +46,28 @@ public sealed class StubModule(string id, params string[] dependsOn) : IBotModul
     public ModuleInfo Info { get; } = new(id, id, "1.0.0", "test") { DependsOn = dependsOn };
 
     public LoadedModule Loaded => new(this, typeof(StubModule).Assembly, "");
+
+    public int Starts { get; private set; }
+
+    public int Stops { get; private set; }
+
+    /// <summary>Makes StartAsync throw, like a broken add-on.</summary>
+    public bool FailOnStart { get; set; }
+
+    public Task StartAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        if (FailOnStart)
+        {
+            throw new InvalidOperationException("broken add-on");
+        }
+
+        Starts++;
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        Stops++;
+        return Task.CompletedTask;
+    }
 }

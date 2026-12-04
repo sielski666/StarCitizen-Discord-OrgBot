@@ -18,9 +18,16 @@ public interface IBotModule
     /// <summary>Register the module's services. Runs before the host is built.</summary>
     void ConfigureServices(IServiceCollection services, ModuleContext context) { }
 
-    /// <summary>Runs after the host has started (the Discord connection may still be coming up).</summary>
+    /// <summary>
+    /// Switches the add-on on: create tables, subscribe to events, attach Discord handlers.
+    /// Runs at start-up, and again whenever an admin re-enables the add-on with <c>/addons enable</c>,
+    /// so it must work after a previous <see cref="StopAsync"/>.
+    /// </summary>
     Task StartAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;
 
-    /// <summary>Runs when the host shuts down.</summary>
+    /// <summary>
+    /// Switches the add-on off: undo everything <see cref="StartAsync"/> set up. Runs at shutdown and when an admin
+    /// uses <c>/addons disable</c>. The core already hides the add-on's slash commands and web routes while it is off.
+    /// </summary>
     Task StopAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;
 }

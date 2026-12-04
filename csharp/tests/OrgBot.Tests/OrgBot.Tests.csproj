@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\src\OrgBot.Core\OrgBot.Core.csproj" />
     <ProjectReference Include="..\..\modules\OrgBot.Modules.Jobs\OrgBot.Modules.Jobs.csproj" />
     <ProjectReference Include="..\..\modules\OrgBot.Modules.Overlay\OrgBot.Modules.Overlay.csproj" />
+    <ProjectReference Include="..\..\modules\OrgBot.Modules.Treasury\OrgBot.Modules.Treasury.csproj" />
   </ItemGroup>
 
   <ItemGroup>

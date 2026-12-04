@@ -92,18 +92,21 @@ using (var bootLoggerFactory = LoggerFactory.Create(logging => logging.AddConsol
             module.Info.Id, module.Info.Name, module.Info.Version, module.Directory);
     }
 
-    var registry = new ModuleRegistry(loaded);
-    builder.Services.AddSingleton(registry);
-    builder.Services.AddSingleton<ILoadedModules>(registry);
+    builder.Services.AddSingleton(new ModuleRegistry(loaded));
 }
 
+builder.Services.AddSingleton<ModuleStateStore>();
+builder.Services.AddSingleton<ModuleManager>();
+builder.Services.AddSingleton<ILoadedModules>(sp => sp.GetRequiredService<ModuleManager>());
+builder.Services.AddHostedService<AddonLifecycleService>();
 builder.Services.AddHostedService<DiscordBotService>();
-builder.Services.AddHostedService<ModuleLifecycleService>();
 
 var app = builder.Build();
 
 app.UseCors();
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(30) });
+app.UseRouting();
+app.UseAddonGate(); // routes of switched-off add-ons answer 404
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -112,16 +115,17 @@ app.MapGet("/health", (DiscordSocketClient client) => Results.Ok(new
     status = "ok",
     discord = client.ConnectionState.ToString(),
 }));
-app.MapGet("/api/modules", (ModuleRegistry modules) => modules.All);
-app.MapAuthEndpoints();
-
-foreach (var module in app.Services.GetRequiredService<ModuleRegistry>().Modules)
+app.MapGet("/api/addons", (ModuleManager addons) => addons.Modules.Select(m => new
 {
-    if (module.Module is IWebModule web)
-    {
-        web.MapEndpoints(app);
-    }
-}
+    m.Info.Id,
+    m.Info.Name,
+    m.Info.Version,
+    m.Info.Description,
+    m.Info.DependsOn,
+    Active = addons.IsActive(m.Info.Id),
+}));
+app.MapAuthEndpoints();
+app.MapAddonEndpoints(app.Services.GetRequiredService<ModuleRegistry>());
 
 app.Run();
 

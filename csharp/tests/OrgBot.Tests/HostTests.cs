@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using OrgBot.Abstractions.Events;
 using OrgBot.Core.Auth;
+using OrgBot.Core.Modules;
 
 namespace OrgBot.Tests;
 
@@ -43,16 +44,19 @@ public sealed class HostTests : IDisposable
         var client = _factory.CreateClient();
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health")).StatusCode);
-        var modules = await client.GetFromJsonAsync<JsonElement[]>("/api/modules");
-        var ids = modules!.Select(m => m.GetProperty("id").GetString()).ToList();
+        var addons = await client.GetFromJsonAsync<JsonElement[]>("/api/addons");
+        var ids = addons!.Select(m => m.GetProperty("id").GetString()).ToList();
         Assert.Contains("jobs", ids);
         Assert.Contains("overlay", ids);
+        Assert.Contains("treasury", ids);
+        Assert.All(addons!, a => Assert.True(a.GetProperty("active").GetBoolean()));
     }
 
     [Theory]
     [InlineData("/overlay/api/channels")]
     [InlineData("/overlay/api/voice")]
     [InlineData("/jobs/api/open")]
+    [InlineData("/treasury/api/status")]
     [InlineData("/auth/me")]
     public async Task Module_endpoints_need_a_signed_in_member(string path)
     {
@@ -118,6 +122,47 @@ public sealed class HostTests : IDisposable
 
         var forgedState = await client.GetAsync("/auth/callback?code=abc&state=forged");
         Assert.Equal(HttpStatusCode.BadRequest, forgedState.StatusCode);
+    }
+
+    [Fact]
+    public async Task Switching_an_add_on_off_hides_its_routes_closes_its_connections_and_survives_restart()
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", IssueToken());
+        var socket = await _factory.Server.CreateWebSocketClient()
+            .ConnectAsync(new Uri($"ws://localhost/overlay/ws?access_token={Uri.EscapeDataString(IssueToken())}"), CancellationToken.None);
+        await ReceiveAsync(socket); // hello
+
+        var addons = _factory.Services.GetRequiredService<ModuleManager>();
+        Assert.True((await addons.DisableAsync("overlay", 42UL)).Succeeded);
+
+        var off = await client.GetAsync("/overlay/api/channels");
+        Assert.Equal(HttpStatusCode.NotFound, off.StatusCode);
+        Assert.Contains("addon_disabled", await off.Content.ReadAsStringAsync());
+        using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
+        {
+            var closed = await socket.ReceiveAsync(new byte[1024], timeout.Token);
+            Assert.Equal(WebSocketMessageType.Close, closed.MessageType); // live overlays are disconnected
+        }
+
+        // Other add-ons are unaffected.
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/jobs/api/open")).StatusCode);
+
+        // The choice is saved: a restarted bot on the same data folder keeps overlay off.
+        using (var restarted = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
+               {
+                   host.UseSetting("Discord:Token", "");
+                   host.UseSetting("Data:Directory", _dataDirectory);
+                   host.UseSetting("Modules:Directory", Path.Combine(FindRepoRoot(), "artifacts", "modules"));
+               }))
+        {
+            restarted.CreateClient(); // starts the host
+            Assert.False(restarted.Services.GetRequiredService<ModuleManager>().IsActive("overlay"));
+            Assert.True(restarted.Services.GetRequiredService<ModuleManager>().IsActive("jobs"));
+        }
+
+        Assert.True((await addons.EnableAsync("overlay", 42UL)).Succeeded);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/overlay/api/channels")).StatusCode);
     }
 
     private string IssueToken() => _factory.Services.GetRequiredService<MemberTokenService>().Issue(42, "Vex");
