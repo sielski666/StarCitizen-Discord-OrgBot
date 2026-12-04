@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Add-on: org job board (slash commands + REST API for the overlay). -->
+  <PropertyGroup>
+    <RootNamespace>OrgBot.Modules.Jobs</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.100" />
+  </ItemGroup>
+
+</Project>

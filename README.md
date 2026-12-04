@@ -2,6 +2,8 @@
 
 Discord bot for running org operations: jobs, event attendance, payouts, treasury, account progression, and stock/cashout flows.
 
+> **C# rewrite in progress:** a modular C# version of the bot (core + drop-in add-on modules, including the backend for an in-game overlay) lives in [`csharp/`](csharp/README.md). The Python bot below is unchanged.
+
 This README is the **operator quick manual**. Full docs are in `website/docs/` and published at:
 - https://sielski666.github.io/StarCitizen-Discord-OrgBot/
 

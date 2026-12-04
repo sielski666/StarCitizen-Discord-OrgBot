@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Add-on: in-game overlay bridge (channel list, live chat, voice roster, org events over WebSocket). -->
+  <PropertyGroup>
+    <RootNamespace>OrgBot.Modules.Overlay</RootNamespace>
+  </PropertyGroup>
+
+</Project>

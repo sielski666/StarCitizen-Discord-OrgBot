@@ -1,0 +1,59 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{F559BA4E-5A68-431C-BD83-30F1DBEF4B47}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrgBot.Abstractions", "src\OrgBot.Abstractions\OrgBot.Abstractions.csproj", "{65B2546F-B804-46E9-9E92-574747872E82}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrgBot.Core", "src\OrgBot.Core\OrgBot.Core.csproj", "{2BA15E73-6B81-4DDA-9F77-3B78AECE38AD}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "modules", "modules", "{86C8EC5C-C056-4649-BC52-90CFCC3B772A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrgBot.Modules.Jobs", "modules\OrgBot.Modules.Jobs\OrgBot.Modules.Jobs.csproj", "{6A24DF46-30DB-469C-A314-B1400D26FE6F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrgBot.Modules.Overlay", "modules\OrgBot.Modules.Overlay\OrgBot.Modules.Overlay.csproj", "{ECC9AE9A-3A92-49B3-8BB5-33835C17D8F9}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{A77B848C-53D6-4BCB-AF1C-07E6DCD0714A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrgBot.Tests", "tests\OrgBot.Tests\OrgBot.Tests.csproj", "{F7D135D8-D511-489A-BF14-AE1346F6FF59}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{65B2546F-B804-46E9-9E92-574747872E82}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{65B2546F-B804-46E9-9E92-574747872E82}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{65B2546F-B804-46E9-9E92-574747872E82}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{65B2546F-B804-46E9-9E92-574747872E82}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2BA15E73-6B81-4DDA-9F77-3B78AECE38AD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2BA15E73-6B81-4DDA-9F77-3B78AECE38AD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2BA15E73-6B81-4DDA-9F77-3B78AECE38AD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2BA15E73-6B81-4DDA-9F77-3B78AECE38AD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6A24DF46-30DB-469C-A314-B1400D26FE6F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6A24DF46-30DB-469C-A314-B1400D26FE6F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6A24DF46-30DB-469C-A314-B1400D26FE6F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6A24DF46-30DB-469C-A314-B1400D26FE6F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{ECC9AE9A-3A92-49B3-8BB5-33835C17D8F9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ECC9AE9A-3A92-49B3-8BB5-33835C17D8F9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ECC9AE9A-3A92-49B3-8BB5-33835C17D8F9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ECC9AE9A-3A92-49B3-8BB5-33835C17D8F9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F7D135D8-D511-489A-BF14-AE1346F6FF59}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F7D135D8-D511-489A-BF14-AE1346F6FF59}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F7D135D8-D511-489A-BF14-AE1346F6FF59}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F7D135D8-D511-489A-BF14-AE1346F6FF59}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{65B2546F-B804-46E9-9E92-574747872E82} = {F559BA4E-5A68-431C-BD83-30F1DBEF4B47}
+		{2BA15E73-6B81-4DDA-9F77-3B78AECE38AD} = {F559BA4E-5A68-431C-BD83-30F1DBEF4B47}
+		{6A24DF46-30DB-469C-A314-B1400D26FE6F} = {86C8EC5C-C056-4649-BC52-90CFCC3B772A}
+		{ECC9AE9A-3A92-49B3-8BB5-33835C17D8F9} = {86C8EC5C-C056-4649-BC52-90CFCC3B772A}
+		{F7D135D8-D511-489A-BF14-AE1346F6FF59} = {A77B848C-53D6-4BCB-AF1C-07E6DCD0714A}
+	EndGlobalSection
+EndGlobal
