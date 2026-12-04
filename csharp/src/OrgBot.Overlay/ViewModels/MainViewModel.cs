@@ -378,6 +378,11 @@ public sealed partial class MainViewModel : ObservableObject
             QueueRefresh(frame);
         }
 
+        if (result.Changed.HasFlag(Changed.ChannelList))
+        {
+            QueueChannelReload();
+        }
+
         if (result.Toast is { } toast)
         {
             ShowToast(toast);
@@ -399,6 +404,53 @@ public sealed partial class MainViewModel : ObservableObject
             _refreshQueued = false;
             await (addonChange ? ReloadAsync(session.Token) : RefreshMemberAsync(session.Token));
         });
+    }
+
+    private bool _channelReloadQueued;
+
+    private void QueueChannelReload()
+    {
+        if (_channelReloadQueued || _session is not { } session || _api is not { } api)
+        {
+            return;
+        }
+
+        _channelReloadQueued = true;
+        _ = SafeAsync(async () =>
+        {
+            try
+            {
+                await Task.Delay(300, session.Token);
+                await ReloadChannelsAsync(api, session.Token);
+            }
+            finally
+            {
+                _channelReloadQueued = false;
+            }
+        });
+    }
+
+    /// <summary>Fetches the channel and voice lists again and redraws them, keeping the open channel and unread counts.</summary>
+    private async Task ReloadChannelsAsync(OrgApi api, CancellationToken ct)
+    {
+        if (!HasComms)
+        {
+            return;
+        }
+
+        State.SetChannels(await api.GetChannelsAsync(ct));
+        State.SetVoice(await api.GetVoiceAsync(ct));
+        var keep = SelectedChannel?.Id;
+        var items = State.Channels.Select(c => new ChannelItem(c) { Unread = State.UnreadIn(c.Id) }).ToList();
+        Channels.ReplaceWith(items);
+        SelectedChannel = items.FirstOrDefault(c => c.Id == keep) ?? items.FirstOrDefault();
+        if (keep is not null && SelectedChannel?.Id != keep)
+        {
+            CommsError = "That channel was deleted or you can no longer see it.";
+        }
+
+        UpdateUnread();
+        UpdateVoice();
     }
 
     partial void OnSelectedChannelChanged(ChannelItem? value)

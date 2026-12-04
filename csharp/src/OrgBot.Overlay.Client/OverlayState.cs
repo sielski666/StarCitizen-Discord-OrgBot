@@ -15,6 +15,8 @@ public enum Changed
     Treasury = 32,
     Account = 64,
     Market = 128,
+    /// <summary>The bot says channels or permissions changed: fetch the channel and voice lists again.</summary>
+    ChannelList = 512,
     /// <summary>Something happened the window can't apply by itself (e.g. IOUs paid): fetch the member's details again.</summary>
     NeedsRefresh = 256,
 }
@@ -119,6 +121,7 @@ public sealed class OverlayState
                 "message.deleted" => Deleted(frame.Data.GetProperty("id").GetString()!, frame.Data.GetProperty("channelId").GetString()!),
                 "voice.updated" => VoiceMoved(frame.Data),
                 "org.event" => OrgEvent(frame.Data),
+                "channels.changed" => new FrameResult(Changed.ChannelList),
                 _ => FrameResult.Nothing,
             };
         }

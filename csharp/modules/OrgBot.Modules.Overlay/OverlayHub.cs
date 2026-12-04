@@ -14,12 +14,14 @@ namespace OrgBot.Modules.Overlay;
 /// <list type="bullet">
 /// <item><c>message.created</c>, <c>message.updated</c>, <c>message.deleted</c>: chat in channels that member can read</item>
 /// <item><c>voice.updated</c>: someone joined, left or muted in a voice channel that member can see</item>
+/// <item><c>channels.changed</c>: a channel or role changed, so the member's channel list may have too (the app fetches it again)</item>
 /// <item><c>org.event</c>: anything other modules publish on the event bus (jobs, events, treasury...)</item>
 /// </list>
 /// </summary>
 public sealed class OverlayHub(
     DiscordSocketClient client,
     IOrgEventBus events,
+    OrgBot.Abstractions.Discord.IOrgGuild orgGuild,
     ChannelAccess access,
     OverlayWebhooks webhooks,
     ILogger<OverlayHub> logger)
@@ -28,6 +30,10 @@ public sealed class OverlayHub(
 
     private readonly ConcurrentDictionary<Guid, Connection> _connections = new();
     private IDisposable? _eventSubscription;
+    private int _channelsChangePending;
+
+    /// <summary>How long to gather channel changes before telling overlays (reordering channels fires one event per channel).</summary>
+    public static TimeSpan ChannelChangeDelay { get; set; } = TimeSpan.FromSeconds(1);
 
     public int ConnectionCount => _connections.Count;
 
@@ -37,6 +43,12 @@ public sealed class OverlayHub(
         client.MessageUpdated += OnMessageUpdated;
         client.MessageDeleted += OnMessageDeleted;
         client.UserVoiceStateUpdated += OnVoiceStateUpdated;
+        client.ChannelCreated += OnChannelChanged;
+        client.ChannelDestroyed += OnChannelChanged;
+        client.ChannelUpdated += OnChannelUpdated;
+        client.RoleUpdated += OnRoleUpdated;
+        client.RoleDeleted += OnRoleChanged;
+        client.GuildMemberUpdated += OnMemberUpdated;
         _eventSubscription = events.Subscribe(OnOrgEventAsync);
     }
 
@@ -46,6 +58,12 @@ public sealed class OverlayHub(
         client.MessageUpdated -= OnMessageUpdated;
         client.MessageDeleted -= OnMessageDeleted;
         client.UserVoiceStateUpdated -= OnVoiceStateUpdated;
+        client.ChannelCreated -= OnChannelChanged;
+        client.ChannelDestroyed -= OnChannelChanged;
+        client.ChannelUpdated -= OnChannelUpdated;
+        client.RoleUpdated -= OnRoleUpdated;
+        client.RoleDeleted -= OnRoleChanged;
+        client.GuildMemberUpdated -= OnMemberUpdated;
         _eventSubscription?.Dispose();
 
         foreach (var connection in _connections.Values)
@@ -156,6 +174,58 @@ public sealed class OverlayHub(
         var frame = new OverlayFrame("org.event", new { source = orgEvent.Source, type = orgEvent.Type, data = orgEvent.Data, occurredAt = orgEvent.OccurredAt });
         Broadcast(userId => orgEvent.Audience is null || orgEvent.Audience.Contains(userId), frame);
         return Task.CompletedTask;
+    }
+
+    private Task OnChannelChanged(SocketChannel channel)
+    {
+        if (channel is SocketGuildChannel c && c.Guild.Id == orgGuild.GuildId)
+        {
+            ChannelsChanged();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task OnChannelUpdated(SocketChannel before, SocketChannel after) => OnChannelChanged(after);
+
+    private Task OnRoleChanged(SocketRole role)
+    {
+        if (role.Guild.Id == orgGuild.GuildId)
+        {
+            ChannelsChanged();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task OnRoleUpdated(SocketRole before, SocketRole after) =>
+        before.Permissions.RawValue != after.Permissions.RawValue ? OnRoleChanged(after) : Task.CompletedTask;
+
+    /// <summary>A member got or lost a role: only their own channel list can have changed.</summary>
+    private Task OnMemberUpdated(Cacheable<SocketGuildUser, ulong> before, SocketGuildUser after)
+    {
+        if (after.Guild.Id == orgGuild.GuildId && before.HasValue && !before.Value.Roles.Select(r => r.Id).ToHashSet().SetEquals(after.Roles.Select(r => r.Id)))
+        {
+            Broadcast(userId => userId == after.Id, new OverlayFrame("channels.changed", new { reason = "roles" }));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Tells every overlay once, a moment after the last of a burst of changes.</summary>
+    public void ChannelsChanged()
+    {
+        if (Interlocked.Exchange(ref _channelsChangePending, 1) == 1)
+        {
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(ChannelChangeDelay);
+            Interlocked.Exchange(ref _channelsChangePending, 0);
+            Broadcast(_ => true, new OverlayFrame("channels.changed", new { reason = "channels" }));
+        });
     }
 
     /// <summary>Sends in the background so Discord's gateway thread is never held up by a slow client.</summary>

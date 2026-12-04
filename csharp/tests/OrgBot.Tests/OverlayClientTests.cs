@@ -148,6 +148,14 @@ public sealed class OverlayClientTests : IDisposable
         Assert.Equal("Level up!", state.Apply(F("""{"type":"org.event","data":{"source":"accounts","type":"account.level_up","data":{"userId":42,"fromLevel":0,"toLevel":1}}}""")).Toast?.Title);
     }
 
+    [Fact]
+    public void Channel_changes_ask_for_the_channel_list_again()
+    {
+        var result = NewState().Apply(F("""{"type":"channels.changed","data":{"reason":"channels"}}"""));
+        Assert.Equal(Changed.ChannelList, result.Changed);
+        Assert.Null(result.Toast);
+    }
+
     [Theory]
     [InlineData("not json")]
     [InlineData("""{"data":{}}""")]
