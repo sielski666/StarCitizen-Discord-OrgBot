@@ -5,12 +5,18 @@ public enum TreasuryEntryKind
     Set,
     Deposit,
     Withdraw,
+    Payout,
 }
 
 public sealed record TreasuryStatus(long Balance, ulong? UpdatedBy, DateTimeOffset? UpdatedAt);
 
 public sealed record TreasuryEntry(
     long Id, TreasuryEntryKind Kind, long Delta, long BalanceAfter, ulong Actor, string? Note, DateTimeOffset CreatedAt);
+
+/// <summary>What a member has been paid by the org.</summary>
+public sealed record MemberEarnings(long Total, IReadOnlyList<MemberPayout> Recent);
+
+public sealed record MemberPayout(long Amount, string Source, string Reference, string? Description, DateTimeOffset PaidAt);
 
 public enum TreasuryOutcome
 {

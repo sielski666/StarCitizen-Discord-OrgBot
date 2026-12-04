@@ -2,47 +2,72 @@
 
 A modular Discord bot for Star Citizen orgs, written in C# on .NET 10 with [Discord.Net](https://github.com/discord-net/Discord.Net).
 
+**Members never type commands.** An admin runs `/setup` once in a channel, and the bot posts an **Org Menu** with a button
+for each feature. Everything after that is buttons, short forms and dropdowns. Each person only sees the buttons they're
+allowed to use, and anything that can't be undone asks "Are you sure?" first.
+
 The **core** is a small, stable base: it connects to Discord, hosts a web API, stores data, and signs members in.
 **Every feature is an add-on**: a separate DLL in its own folder that the core finds and loads at start-up.
 
 | To... | Do this |
 |---|---|
-| Turn an add-on off (keeps its data) | `/addons disable <name>` in Discord. Takes effect immediately and is remembered after restarts. |
-| Turn it back on | `/addons enable <name>` |
-| See what's installed and what's on | `/addons list` |
-| Remove an add-on completely | Delete its folder from `modules/` and restart. Or list its id under `Modules:Disabled` to skip it without deleting files. |
-| Install an add-on | Copy its folder into `modules/` and restart. |
+| Turn a feature off (keeps its data) | Org Menu → **Admin** → **Turn off ...**. Takes effect immediately and is remembered after restarts. |
+| Turn it back on | Org Menu → **Admin** → **Turn on ...** |
+| Change a feature's settings | Org Menu → **Admin** → **... settings** (pick channels and roles from dropdowns) |
+| Remove a feature completely | Delete its folder from `modules/` and restart. Or list its id under `Modules:Disabled` to skip it without deleting files. |
+| Install a feature | Copy its folder into `modules/` and restart. |
 
-When an add-on is off, its slash commands disappear from Discord, its web routes answer 404, and its live connections
-(for example open overlays) are closed. An add-on that crashes on start-up is switched off on its own, and the rest of
-the bot keeps running.
+When a feature is off, its button disappears from the Org Menu, its old buttons answer "switched off", its web routes
+answer 404, and its live connections (for example open overlays) are closed. A feature that crashes on start-up is
+switched off on its own, and the rest of the bot keeps running.
 
 ```
 csharp/
 ├── src/
-│   ├── OrgBot.Abstractions/   the contract modules build against (IBotModule, event bus, DB, auth helpers)
+│   ├── OrgBot.Abstractions/   the contract add-ons build against (IBotModule, menus, event bus, DB, settings, wallet)
 │   └── OrgBot.Core/           the bot itself (OrgBot.exe)
 ├── modules/
-│   ├── OrgBot.Modules.Jobs/      add-on: org job board
-│   ├── OrgBot.Modules.Treasury/  add-on: org aUEC balance and its history
+│   ├── OrgBot.Modules.Jobs/      add-on: job board with crew payouts
+│   ├── OrgBot.Modules.Treasury/  add-on: org aUEC balance, history and member earnings
 │   └── OrgBot.Modules.Overlay/   add-on: backend for the in-game overlay app
 └── tests/OrgBot.Tests/
 ```
 
-## What the core gives every module
+## How members use it
+
+```
+Org Menu (pinned)                 [ Jobs ] [ Treasury ] [ Admin ]
+ └─ Jobs        (private page)    [ Post a job ] [ Find a job ] [ My jobs ] [ Approve payouts ]*
+     └─ Job card (public)         [ Join crew ] [ Leave crew ] [ Mark complete ] [ Cancel job ]
+                                  → after Mark complete: [ Approve payout ]* [ Cancel job ]
+ └─ Treasury    (private page)    [ My earnings ] [ Add money ]* [ Take money out ]* [ Correct the balance ]* [ History ]*
+ └─ Admin                         [ Turn off Jobs ] [ Jobs settings ] [ Turn on Treasury ] ...
+                                                                       * only shown to Finance / admins
+```
+
+A job's life: **Post a job** (form: name, reward, crew size, details) → members press **Join crew** → the poster presses
+**Mark complete** → Finance presses **Approve payout**, checks who gets what, and confirms → the reward is taken from the
+treasury and split evenly across the crew. Each member can see what they've earned under **Treasury → My earnings**.
+If the treasury is short, nothing is paid and the job waits until Finance adds money. If the Treasury feature is off,
+**Approve payout** just marks the job paid, and the crew is paid in-game.
+
+Amounts can be typed the way people say them: `250000`, `250,000`, `250k`, `1.5m`.
+
+## What the core gives every add-on
 
 | Service | What it's for |
 |---|---|
 | `DiscordSocketClient` | The live Discord connection (Discord.Net). |
-| Slash commands | Any `InteractionModuleBase<SocketInteractionContext>` class in a module is registered automatically. |
+| `IAddonMenu` | The add-on's button in the Org Menu, its private page, and its settings page in Admin. |
+| Buttons and forms | Any `InteractionModuleBase<SocketInteractionContext>` class in an add-on is registered automatically. |
+| `IAddonSettings` | Settings admins pick from dropdowns (channels, roles), saved per add-on. |
+| `IAddonServices` | Services add-ons offer each other (like the treasury's `IOrgWallet`), only while their provider is on. |
+| `IOrgEventBus` | Publish/subscribe between add-ons (`job.paid`, `treasury.updated`, ...). Add-ons never reference each other directly. |
 | `IOrgGuild` | The org's Discord server, plus member lookup. |
-| `IOrgEventBus` | Publish/subscribe between modules (`job.posted`, `event.started`, ...). Modules never reference each other directly. |
-| `IDbConnectionFactory` | Shared SQLite database. Each module owns tables prefixed with its id. |
+| `IDbConnectionFactory` | Shared SQLite database. Each add-on owns tables prefixed with its id. |
 | Web host | `IWebModule.MapEndpoints` adds HTTP/WebSocket routes. |
 | Member sign-in | "Log in with Discord" (`/auth/login`). Protect routes with `.RequireAuthorization(OrgPolicies.Member)`. |
-| `ILoadedModules` | Check whether another add-on is installed and switched on, for optional integrations. |
-
-Core commands: `/ping`, and `/addons list|enable|disable` (needs Manage Server). Everything else comes from add-ons.
+| `ILoadedModules` | Check whether another add-on is installed and switched on. |
 
 ## Quick start
 
@@ -63,12 +88,13 @@ Core commands: `/ping`, and `/addons list|enable|disable` (needs Manage Server).
 4. Build and run:
    ```bash
    cd csharp
-   dotnet build        # also builds the modules into artifacts/modules/
+   dotnet build        # also builds the add-ons into artifacts/modules/
    dotnet run --project src/OrgBot.Core
    ```
-   The log shows each add-on it loaded. Try `/ping`, `/addons list`, `/treasury status` and `/job post` in Discord.
+5. In Discord, in the channel where the menu should live, run **`/setup`** (needs Manage Server) and pin the message.
+6. Press **Admin** → **Treasury settings** to pick the Finance role, and **Jobs settings** to pick the job board channel.
 
-Without a token, the bot still starts its web API. That's handy for working on modules.
+Without a token, the bot still starts its web API. That's handy for working on add-ons.
 
 ### Deploying
 
@@ -89,82 +115,90 @@ Back that folder up, and keep it private.
 
 ## Configuration
 
-`appsettings.json` lists every setting. The main ones:
+`appsettings.json` lists every setting. Things admins change day to day (channels, roles) are **not** here: they're picked
+from dropdowns under **Admin** in the Org Menu.
 
 | Setting | Meaning |
 |---|---|
 | `Discord:Token` | Bot token. |
-| `Discord:GuildId` | Your org's server id. Commands register there instantly (global registration can take an hour). |
+| `Discord:GuildId` | Your org's server id. `/setup` registers there instantly (global registration can take an hour). |
 | `Urls` | Where the web API listens (default `http://localhost:5080`). |
-| `Modules:Directory` | Folder of module folders (default `modules`). |
-| `Modules:Enabled` / `Modules:Disabled` | Allow-list / block-list of add-on ids, checked at start-up. Excluded add-ons aren't loaded at all. For day-to-day on/off, use `/addons`. |
-| `Modules:Settings:<id>` | Each module's own settings section. |
+| `Modules:Directory` | Folder of add-on folders (default `modules`). |
+| `Modules:Enabled` / `Modules:Disabled` | Allow-list / block-list of add-on ids, checked at start-up. Excluded add-ons aren't loaded at all. For day-to-day on/off, use the Admin button. |
+| `Modules:Settings:<id>` | Each add-on's fixed settings (for example `jobs:MaxCrewSize`, `treasury:AllowNegative`). |
 | `Auth:ClientId`, `Auth:ClientSecret`, `Auth:RedirectUri` | Discord OAuth2 for member sign-in. Register `RedirectUri` under **OAuth2 → Redirects** in the portal. |
 | `Web:AllowedOrigins` | Browser origins allowed to call the API (the overlay app). |
 
 ## Writing an add-on
 
-1. Copy `modules/OrgBot.Modules.Jobs` to `modules/OrgBot.Modules.YourThing`, rename the `.csproj`, and delete the job files.
+1. Copy `modules/OrgBot.Modules.Treasury` to `modules/OrgBot.Modules.YourThing`, rename the `.csproj`, and delete the treasury files.
    `modules/Directory.Build.props` already makes it a plugin that references only `OrgBot.Abstractions`.
 2. Add it to the solution: `dotnet sln add modules/OrgBot.Modules.YourThing`.
-3. Implement `IBotModule`, or `IWebModule` if it has HTTP routes:
+3. Implement `IBotModule` (or `IWebModule` for HTTP routes), a menu page, and button handlers:
 
 ```csharp
-public sealed class TreasuryModule : IWebModule
+public sealed class FleetModule : IBotModule
 {
-    public ModuleInfo Info { get; } = new("treasury", "Treasury", "1.0.0", "Org bank balance and payouts.")
-    {
-        DependsOn = [], // e.g. ["jobs"] to start after the jobs module
-    };
+    public ModuleInfo Info { get; } = new("fleet", "Fleet", "1.0.0", "Who owns which ships.");
 
     public void ConfigureServices(IServiceCollection services, ModuleContext context)
     {
-        services.Configure<TreasuryOptions>(context.Configuration); // Modules:Settings:treasury
-        services.AddSingleton<TreasuryService>();
+        services.AddSingleton<FleetService>();
+        services.AddSingleton<IAddonMenu, FleetMenu>(); // adds a "Fleet" button to the Org Menu
     }
 
-    // Called at start-up AND every time an admin runs /addons enable, so it must work after StopAsync.
+    // Called at start-up AND every time an admin turns the add-on back on, so it must work after StopAsync.
     public Task StartAsync(IServiceProvider services, CancellationToken ct) =>
-        services.GetRequiredService<TreasuryService>().EnsureSchemaAsync(ct);
+        services.GetRequiredService<FleetService>().EnsureSchemaAsync(ct);
 
-    // Called at shutdown and on /addons disable: undo what StartAsync set up (event subscriptions, Discord handlers...).
+    // Called at shutdown and when an admin turns it off: undo what StartAsync set up.
     public Task StopAsync(IServiceProvider services, CancellationToken ct) => Task.CompletedTask;
-
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) =>
-        endpoints.MapGet("/treasury/api/balance", (TreasuryService t) => t.GetBalanceAsync())
-                 .RequireAuthorization(OrgPolicies.Member);
 }
 
-[Group("treasury", "Org bank")]
-public sealed class TreasuryCommands(TreasuryService treasury) : InteractionModuleBase<SocketInteractionContext>
+public sealed class FleetMenu(FleetService fleet) : IAddonMenu
 {
-    [SlashCommand("balance", "Show the org balance.")]
-    public async Task BalanceAsync() => await RespondAsync($"{await treasury.GetBalanceAsync():N0} aUEC");
+    public string AddonId => "fleet";
+    public string Label => "Fleet";
+
+    public async Task<MenuPage> BuildAsync(IGuildUser member, CancellationToken ct) => new(
+        new EmbedBuilder().WithTitle("Fleet").WithDescription($"{await fleet.CountAsync()} ships registered.").Build(),
+        new ComponentBuilder().WithButton("Add my ship", CustomIds.For("fleet", "add"), ButtonStyle.Success).Build());
+}
+
+public sealed class FleetButtons(FleetService fleet) : InteractionModuleBase<SocketInteractionContext>
+{
+    [ComponentInteraction("fleet:add", ignoreGroupNames: true)]
+    public Task AddAsync() => RespondAsync("...", ephemeral: true);
 }
 ```
 
-4. Publish events so other modules (and the overlay) can react without knowing about you:
-   `await events.PublishAsync(new OrgEvent("treasury", "treasury.payout", new { amount, to = userId.ToString() }));`
-
 Rules of thumb:
+- **Buttons, not slash commands.** Every button, dropdown and form id must start with your add-on id (`fleet:add`);
+  use `CustomIds.For`. That's how the core blocks them while the add-on is off.
+- Only show a member the buttons they may use, and still check permission when a button is pressed.
+- Use a form (`IModal`) for typed input, `AmountParser` for money, and an "Are you sure?" step before anything permanent.
 - Make `StartAsync`/`StopAsync` undo each other cleanly, because admins can flip an add-on on and off at any time.
-- Don't reference another module's project. Talk through `IOrgEventBus` or HTTP instead.
-- Prefix your tables and routes with your module id.
-- Send Discord ids to browsers as strings, because JavaScript numbers lose precision on them.
-- Your own NuGet packages are fine. They load from your module's folder, isolated from other modules.
+- Don't reference another add-on's project. Use `IOrgEventBus`, or a shared capability interface in Abstractions (like `IOrgWallet`).
+- Prefix your tables and routes with your add-on id, and send Discord ids to browsers as strings.
+- Your own NuGet packages are fine. They load from your add-on's folder, isolated from other add-ons.
 
 ## Built-in add-ons
 
-### Treasury (`treasury`)
-`/treasury status` (anyone). Finance or admins: `/treasury set`, `/treasury deposit`, `/treasury withdraw` (each with an optional note) and `/treasury history`.
-Settings: `FinanceRoleId` (role allowed to change it, besides administrators), `AnnounceChannelId` (post every change there), `AllowNegative`.
-API: `GET /treasury/api/status`. Event: `treasury.updated`.
-
 ### Jobs (`jobs`)
-`/job post title reward crew [details]`, `/job list`, `/job accept id`, `/job leave id`, `/job close id`.
-Settings: `AnnounceChannelId` posts new jobs to a channel; `MaxCrewSize`.
-API (member sign-in required): `GET /jobs/api/open`, `POST /jobs/api/{id}/accept`, `POST /jobs/api/{id}/leave`.
-Events: `job.posted`, `job.crew_joined`, `job.crew_left`, `job.closed`.
+Buttons described above. Job cards are posted in the job board channel (or where **Post a job** was pressed if none is set)
+and update themselves, including when changes come from the overlay.
+- **Who can do what:** anyone can post and join. The poster or a job admin can mark complete or cancel.
+  Finance approves payouts; if the Treasury feature is off, job admins mark jobs paid instead.
+- **Settings (Admin → Jobs settings):** job board channel, job admin role. Fixed setting: `MaxCrewSize`.
+- **API:** `GET /jobs/api/open`, `POST /jobs/api/{id}/accept`, `POST /jobs/api/{id}/leave`.
+- **Events:** `job.posted`, `job.crew_joined`, `job.crew_left`, `job.completed`, `job.paid` (with each member's share), `job.cancelled`.
+
+### Treasury (`treasury`)
+- **Everyone:** balance, and **My earnings** (what the org has paid them).
+- **Finance or server admins:** **Add money**, **Take money out**, **Correct the balance** (each a short form with an optional note), and **History**.
+- Pays other features' payouts through `IOrgWallet`. A payout is all or nothing: if the balance can't cover it, nobody is paid.
+- **Settings (Admin → Treasury settings):** Finance role, announcement channel. Fixed setting: `AllowNegative`.
+- **API:** `GET /treasury/api/status`. **Events:** `treasury.updated`, `treasury.payout` (sent only to the people paid).
 
 ### Overlay (`overlay`)
 The backend for the in-game overlay app. It mirrors Discord permissions, so members only see channels they can open in Discord.
@@ -193,11 +227,15 @@ Tokens last 7 days (`Auth:TokenLifetime`). Redirects are limited to loopback add
 cd csharp && dotnet test
 ```
 
-The tests cover module discovery, isolation and dependency ordering; sign-in tokens and redirect rules; the job board rules;
-and a full boot of the host that loads the real module folders and talks to the overlay WebSocket.
+The tests cover add-on loading, isolation, dependencies and switching on/off; settings; sign-in tokens; the job and payout rules;
+the treasury; which buttons each screen shows to whom; that every button and form has a handler; and a full boot of the host
+that loads the real add-on folders and talks to the overlay WebSocket.
 
 ## Status compared with the Python bot
 
-This is a fresh C# base. Done as add-ons so far: treasury, and a simpler job board (no completion/payout confirmation yet).
-Still to write as add-ons: job payouts tied to the treasury, bonds, event jobs, account/rep, stocks, cash-outs and setup.
+This is a fresh C# base. Done as add-ons so far: the job board (post, crew, complete, approve, cancel) with treasury payouts,
+and the treasury with history and member earnings. Not yet carried over:
+- bonds (the Python bot issues an IOU when the treasury can't cover a payout; here the payout waits until there's money)
+- event jobs with attendance, account/rep/levels, stocks, cash-outs, and the setup wizard
+
 The Python bot in the repository root is unchanged.

@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using Discord.Interactions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -164,6 +165,40 @@ public sealed class HostTests : IDisposable
         Assert.True((await addons.EnableAsync("overlay", 42UL)).Succeeded);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/overlay/api/channels")).StatusCode);
     }
+
+    [Fact]
+    public async Task Every_button_dropdown_and_form_registers_and_setup_is_the_only_slash_command()
+    {
+        var services = _factory.Services;
+        var interactions = services.GetRequiredService<InteractionService>();
+        await interactions.AddModulesAsync(typeof(Program).Assembly, services);
+        foreach (var addon in services.GetRequiredService<ModuleManager>().Modules)
+        {
+            await interactions.AddModulesAsync(addon.Assembly, services);
+        }
+
+        Assert.Equal(["setup"], interactions.SlashCommands.Select(c => c.Name));
+
+        // Real ids the screens produce must each find a handler.
+        string[] buttons =
+        [
+            "core:open:jobs", "core:admin", "core:toggle:jobs", "core:settings:treasury",
+            "jobs:post", "jobs:list:open", "jobs:list:mine", "jobs:list:payout", "jobs:view",
+            "jobs:join:12", "jobs:leave:12", "jobs:complete:12", "jobs:cancel:12", "jobs:cancel-yes:12",
+            "jobs:approve:12", "jobs:approve-yes:12", "jobs:set-board", "jobs:set-admin-role", "jobs:clear:board",
+            "treasury:earnings", "treasury:history", "treasury:form:deposit", "treasury:set-finance-role",
+            "treasury:set-announce-channel", "treasury:clear:finance-role",
+        ];
+        var buttonPatterns = interactions.ComponentCommands.Select(c => c.Name).ToList();
+        var formPatterns = interactions.ModalCommands.Select(c => c.Name).ToList();
+        Assert.All(buttons, id => Assert.Single(buttonPatterns, p => Matches(p, id)));
+        Assert.All(new[] { "jobs:post-form", "treasury:submit:deposit" }, id => Assert.Single(formPatterns, p => Matches(p, id)));
+        Assert.All(buttonPatterns.Concat(formPatterns), p => Assert.Matches("^(core|jobs|treasury):", p)); // every id names its owner
+    }
+
+    /// <summary>Discord.Net's wildcard rule: '*' stands for one chunk without spaces.</summary>
+    private static bool Matches(string pattern, string id) =>
+        System.Text.RegularExpressions.Regex.IsMatch(id, "^" + System.Text.RegularExpressions.Regex.Escape(pattern).Replace("\\*", "(\\S+)") + "$");
 
     private string IssueToken() => _factory.Services.GetRequiredService<MemberTokenService>().Issue(42, "Vex");
 

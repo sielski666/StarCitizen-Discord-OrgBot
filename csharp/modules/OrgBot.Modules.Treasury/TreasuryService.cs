@@ -34,6 +34,39 @@ public sealed class TreasuryService(
                 current => current - amount >= 0 || options.CurrentValue.AllowNegative ? current - amount : null,
                 actor, note, ct, insufficientMessage: true);
 
+    public Task<MemberEarnings> GetEarningsAsync(ulong userId, CancellationToken ct = default) =>
+        repository.GetEarningsAsync(guild.GuildId, userId, 10, ct);
+
+    /// <summary>Pays several members at once, or nobody if the treasury can't cover it.</summary>
+    public async Task<TreasuryResult> PayOutAsync(string source, string reference, string description,
+        IReadOnlyList<(ulong UserId, long Amount)> payouts, ulong approvedBy, CancellationToken ct = default)
+    {
+        if (payouts.Count == 0 || payouts.Any(p => p.Amount < 0) || payouts.Sum(p => p.Amount) <= 0)
+        {
+            return Fail(TreasuryOutcome.InvalidAmount, "Nothing to pay.");
+        }
+
+        var entry = await repository.PayOutAsync(guild.GuildId, payouts, source, reference, description, approvedBy,
+            options.CurrentValue.AllowNegative, time.GetUtcNow(), ct);
+        if (entry is null)
+        {
+            var balance = (await GetStatusAsync(ct)).Balance;
+            return Fail(TreasuryOutcome.InsufficientFunds,
+                $"The treasury has {balance:N0} aUEC, but this payout needs {payouts.Sum(p => p.Amount):N0} aUEC. Ask Finance to deposit more first.");
+        }
+
+        await events.PublishAsync(new OrgEvent(Source, "treasury.updated", TreasuryEntryDto.From(entry)), ct);
+        await events.PublishAsync(new OrgEvent(Source, "treasury.payout", new
+        {
+            source,
+            reference,
+            description,
+            payouts = payouts.Select(p => new { userId = p.UserId.ToString(), amount = p.Amount }).ToList(),
+        })
+        { Audience = payouts.Select(p => p.UserId).ToList() }, ct);
+        return new TreasuryResult(TreasuryOutcome.Ok, entry, $"Paid {-entry.Delta:N0} aUEC. Treasury is now {entry.BalanceAfter:N0} aUEC.");
+    }
+
     private async Task<TreasuryResult> ApplyAsync(TreasuryEntryKind kind, Func<long, long?> compute, ulong actor, string? note,
         CancellationToken ct, bool insufficientMessage = false)
     {

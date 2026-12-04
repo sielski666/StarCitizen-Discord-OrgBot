@@ -2,8 +2,10 @@ using Discord;
 using Discord.Interactions;
 using Discord.WebSocket;
 using Microsoft.Extensions.Options;
+using OrgBot.Abstractions.Ui;
 using OrgBot.Core.Configuration;
 using OrgBot.Core.Modules;
+using OrgBot.Core.Ui;
 using CommandModule = Discord.Interactions.ModuleInfo;
 
 namespace OrgBot.Core.Discord;
@@ -16,6 +18,7 @@ public sealed class DiscordBotService(
     DiscordSocketClient client,
     InteractionService interactions,
     ModuleManager addons,
+    OrgMenuService menus,
     IServiceProvider services,
     IOptions<DiscordOptions> options,
     ILogger<DiscordBotService> logger) : BackgroundService
@@ -51,7 +54,9 @@ public sealed class DiscordBotService(
         }
 
         client.Ready += SyncCommandsAsync;
+        client.Ready += menus.RefreshPostedMenusAsync;
         addons.ActiveSetChanged += SyncCommandsAsync;
+        addons.ActiveSetChanged += menus.RefreshPostedMenusAsync;
         client.InteractionCreated += OnInteractionAsync;
         interactions.InteractionExecuted += OnExecutedAsync;
 
@@ -68,6 +73,7 @@ public sealed class DiscordBotService(
         finally
         {
             addons.ActiveSetChanged -= SyncCommandsAsync;
+            addons.ActiveSetChanged -= menus.RefreshPostedMenusAsync;
             await client.StopAsync();
             await client.LogoutAsync();
         }
@@ -107,15 +113,18 @@ public sealed class DiscordBotService(
 
     private async Task OnInteractionAsync(SocketInteraction interaction)
     {
-        var commandName = interaction switch
+        // Buttons, dropdowns and forms are owned by the add-on named at the start of their id ("jobs:join:12").
+        var owner = interaction switch
         {
-            SocketAutocompleteInteraction autocomplete => autocomplete.Data.CommandName,
-            SocketCommandBase command => command.CommandName,
+            SocketAutocompleteInteraction autocomplete => _commandOwners.GetValueOrDefault(autocomplete.Data.CommandName),
+            SocketCommandBase command => _commandOwners.GetValueOrDefault(command.CommandName),
+            SocketMessageComponent component => CustomIds.OwnerOf(component.Data.CustomId),
+            SocketModal modal => CustomIds.OwnerOf(modal.Data.CustomId),
             _ => null,
         };
 
-        // Discord can still show a command for a moment after its add-on is switched off.
-        if (commandName is not null && _commandOwners.TryGetValue(commandName, out var owner) && !addons.IsActive(owner))
+        // Old menus or a command Discord still shows can point at an add-on that was just switched off.
+        if (owner is not null && addons.IsLoaded(owner) && !addons.IsActive(owner))
         {
             if (interaction is SocketAutocompleteInteraction autocomplete)
             {
@@ -123,7 +132,7 @@ public sealed class DiscordBotService(
             }
             else
             {
-                await interaction.RespondAsync($"The `{owner}` add-on is switched off on this server.", ephemeral: true);
+                await interaction.RespondAsync("That feature has been switched off by an admin.", ephemeral: true);
             }
 
             return;

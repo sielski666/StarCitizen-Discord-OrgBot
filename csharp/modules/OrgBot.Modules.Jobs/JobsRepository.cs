@@ -4,7 +4,7 @@ using OrgBot.Abstractions.Data;
 
 namespace OrgBot.Modules.Jobs;
 
-/// <summary>Storage for jobs. Tables are prefixed <c>jobs_</c> because the database is shared with other modules.</summary>
+/// <summary>Storage for jobs. Tables are prefixed <c>jobs_</c> because the database is shared with other add-ons.</summary>
 public sealed class JobsRepository(IDbConnectionFactory db)
 {
     public async Task EnsureSchemaAsync(CancellationToken ct)
@@ -12,17 +12,19 @@ public sealed class JobsRepository(IDbConnectionFactory db)
         await using var connection = await db.OpenAsync(ct);
         await connection.ExecuteAsync(new CommandDefinition("""
             CREATE TABLE IF NOT EXISTS jobs_postings (
-                id          INTEGER PRIMARY KEY AUTOINCREMENT,
-                guild_id    INTEGER NOT NULL,
-                title       TEXT    NOT NULL,
-                description TEXT,
-                reward      INTEGER NOT NULL DEFAULT 0,
-                crew_size   INTEGER NOT NULL,
-                posted_by   INTEGER NOT NULL,
-                status      TEXT    NOT NULL DEFAULT 'Open',
-                created_at  TEXT    NOT NULL
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                guild_id        INTEGER NOT NULL,
+                title           TEXT    NOT NULL,
+                description     TEXT,
+                reward          INTEGER NOT NULL DEFAULT 0,
+                crew_size       INTEGER NOT NULL,
+                posted_by       INTEGER NOT NULL,
+                status          TEXT    NOT NULL DEFAULT 'Open',
+                created_at      TEXT    NOT NULL,
+                card_channel_id INTEGER NOT NULL DEFAULT 0,
+                card_message_id INTEGER NOT NULL DEFAULT 0
             );
-            CREATE INDEX IF NOT EXISTS jobs_postings_open ON jobs_postings (guild_id, status);
+            CREATE INDEX IF NOT EXISTS jobs_postings_status ON jobs_postings (guild_id, status);
             CREATE TABLE IF NOT EXISTS jobs_crew (
                 job_id    INTEGER NOT NULL REFERENCES jobs_postings (id) ON DELETE CASCADE,
                 user_id   INTEGER NOT NULL,
@@ -30,6 +32,18 @@ public sealed class JobsRepository(IDbConnectionFactory db)
                 PRIMARY KEY (job_id, user_id)
             );
             """, cancellationToken: ct));
+
+        // Databases made by the first version of this add-on.
+        var columns = (await connection.QueryAsync<string>(new CommandDefinition(
+            "SELECT name FROM pragma_table_info('jobs_postings')", cancellationToken: ct))).ToHashSet();
+        foreach (var column in new[] { "card_channel_id", "card_message_id" }.Where(c => !columns.Contains(c)))
+        {
+            await connection.ExecuteAsync(new CommandDefinition(
+                $"ALTER TABLE jobs_postings ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0", cancellationToken: ct));
+        }
+
+        await connection.ExecuteAsync(new CommandDefinition(
+            "UPDATE jobs_postings SET status = 'Cancelled' WHERE status = 'Closed'", cancellationToken: ct));
     }
 
     public async Task<long> InsertAsync(ulong guildId, string title, string? description, long reward, int crewSize,
@@ -51,22 +65,16 @@ public sealed class JobsRepository(IDbConnectionFactory db)
         return await GetAsync(connection, null, guildId, id, ct);
     }
 
-    public async Task<IReadOnlyList<Job>> ListOpenAsync(ulong guildId, CancellationToken ct)
-    {
-        await using var connection = await db.OpenAsync(ct);
-        var rows = (await connection.QueryAsync<JobRow>(new CommandDefinition(
-            SelectJobs + " WHERE guild_id = @guildId AND status = 'Open' ORDER BY id",
-            new { guildId = (long)guildId }, cancellationToken: ct))).ToList();
-        var crew = (await connection.QueryAsync<CrewRow>(new CommandDefinition("""
-            SELECT c.job_id AS JobId, c.user_id AS UserId FROM jobs_crew c
-            JOIN jobs_postings p ON p.id = c.job_id
-            WHERE p.guild_id = @guildId AND p.status = 'Open' ORDER BY c.joined_at
-            """, new { guildId = (long)guildId }, cancellationToken: ct)))
-            .ToLookup(c => c.JobId, c => (ulong)c.UserId);
-        return rows.Select(r => r.ToJob(crew[r.Id].ToList())).ToList();
-    }
+    public Task<IReadOnlyList<Job>> ListByStatusAsync(ulong guildId, JobStatus status, CancellationToken ct) =>
+        ListAsync(guildId, "status = @status", new { status = status.ToString() }, ct);
 
-    /// <summary>Adds a crew member if there is room. Runs in one write transaction so two people can't take the last slot.</summary>
+    /// <summary>Unfinished jobs the member posted or crews.</summary>
+    public Task<IReadOnlyList<Job>> ListActiveForUserAsync(ulong guildId, ulong userId, CancellationToken ct) =>
+        ListAsync(guildId,
+            "status IN ('Open', 'Completed') AND (posted_by = @userId OR id IN (SELECT job_id FROM jobs_crew WHERE user_id = @userId))",
+            new { userId = (long)userId }, ct);
+
+    /// <summary>Adds a crew member if there is room. One write transaction, so two people can't take the last slot.</summary>
     public async Task<JobActionResult> AddCrewAsync(ulong guildId, long id, ulong userId, DateTimeOffset now, CancellationToken ct)
     {
         await using var connection = await db.OpenAsync(ct);
@@ -75,7 +83,7 @@ public sealed class JobsRepository(IDbConnectionFactory db)
         var check = job switch
         {
             null => JobOutcome.NotFound,
-            { Status: not JobStatus.Open } => JobOutcome.NotOpen,
+            { Status: not JobStatus.Open } => JobOutcome.WrongStatus,
             _ when job.Crew.Contains(userId) => JobOutcome.AlreadyInCrew,
             { IsFull: true } => JobOutcome.Full,
             _ => JobOutcome.Ok,
@@ -102,6 +110,11 @@ public sealed class JobsRepository(IDbConnectionFactory db)
             return new JobActionResult(JobOutcome.NotFound);
         }
 
+        if (job.Status != JobStatus.Open)
+        {
+            return new JobActionResult(JobOutcome.WrongStatus, job);
+        }
+
         var removed = await connection.ExecuteAsync(new CommandDefinition(
             "DELETE FROM jobs_crew WHERE job_id = @id AND user_id = @userId",
             new { id, userId = (long)userId }, cancellationToken: ct));
@@ -110,20 +123,49 @@ public sealed class JobsRepository(IDbConnectionFactory db)
             : new JobActionResult(JobOutcome.Ok, await GetAsync(connection, null, guildId, id, ct));
     }
 
-    public async Task<Job?> SetStatusAsync(ulong guildId, long id, JobStatus status, CancellationToken ct)
+    /// <summary>Moves a job to <paramref name="to"/> only if it is currently in one of <paramref name="from"/>. Atomic, so two clicks can't both win.</summary>
+    public async Task<bool> TransitionAsync(ulong guildId, long id, JobStatus[] from, JobStatus to, CancellationToken ct)
+    {
+        await using var connection = await db.OpenAsync(ct);
+        var changed = await connection.ExecuteAsync(new CommandDefinition(
+            "UPDATE jobs_postings SET status = @to WHERE id = @id AND guild_id = @guildId AND status IN @from",
+            new { id, guildId = (long)guildId, to = to.ToString(), from = from.Select(f => f.ToString()).ToArray() }, cancellationToken: ct));
+        return changed == 1;
+    }
+
+    public async Task SetCardAsync(ulong guildId, long id, ulong channelId, ulong messageId, CancellationToken ct)
     {
         await using var connection = await db.OpenAsync(ct);
         await connection.ExecuteAsync(new CommandDefinition(
-            "UPDATE jobs_postings SET status = @status WHERE id = @id AND guild_id = @guildId",
-            new { id, guildId = (long)guildId, status = status.ToString() }, cancellationToken: ct));
-        return await GetAsync(connection, null, guildId, id, ct);
+            "UPDATE jobs_postings SET card_channel_id = @channelId, card_message_id = @messageId WHERE id = @id AND guild_id = @guildId",
+            new { id, guildId = (long)guildId, channelId = (long)channelId, messageId = (long)messageId }, cancellationToken: ct));
     }
 
     private const string SelectJobs = """
         SELECT id AS Id, title AS Title, description AS Description, reward AS Reward, crew_size AS CrewSize,
-               posted_by AS PostedBy, status AS Status, created_at AS CreatedAt
+               posted_by AS PostedBy, status AS Status, created_at AS CreatedAt,
+               card_channel_id AS CardChannelId, card_message_id AS CardMessageId
         FROM jobs_postings
         """;
+
+    private async Task<IReadOnlyList<Job>> ListAsync(ulong guildId, string where, object args, CancellationToken ct)
+    {
+        await using var connection = await db.OpenAsync(ct);
+        var parameters = new DynamicParameters(args);
+        parameters.Add("guildId", (long)guildId);
+        var rows = (await connection.QueryAsync<JobRow>(new CommandDefinition(
+            $"{SelectJobs} WHERE guild_id = @guildId AND {where} ORDER BY id", parameters, cancellationToken: ct))).ToList();
+        if (rows.Count == 0)
+        {
+            return [];
+        }
+
+        var crew = (await connection.QueryAsync<(long JobId, long UserId)>(new CommandDefinition(
+                "SELECT job_id, user_id FROM jobs_crew WHERE job_id IN @ids ORDER BY joined_at",
+                new { ids = rows.Select(r => r.Id).ToArray() }, cancellationToken: ct)))
+            .ToLookup(c => c.JobId, c => (ulong)c.UserId);
+        return rows.Select(r => r.ToJob(crew[r.Id].ToList())).ToList();
+    }
 
     private static async Task<Job?> GetAsync(DbConnection connection, DbTransaction? tx, ulong guildId, long id, CancellationToken ct)
     {
@@ -149,15 +191,11 @@ public sealed class JobsRepository(IDbConnectionFactory db)
         public long PostedBy { get; init; }
         public string Status { get; init; } = "";
         public string CreatedAt { get; init; } = "";
+        public long CardChannelId { get; init; }
+        public long CardMessageId { get; init; }
 
         public Job ToJob(IReadOnlyList<ulong> crew) => new(
             Id, Title, Description, Reward, (int)CrewSize, (ulong)PostedBy,
-            Enum.Parse<JobStatus>(Status), DateTimeOffset.Parse(CreatedAt), crew);
-    }
-
-    private sealed class CrewRow
-    {
-        public long JobId { get; init; }
-        public long UserId { get; init; }
+            Enum.Parse<JobStatus>(Status), DateTimeOffset.Parse(CreatedAt), crew, (ulong)CardChannelId, (ulong)CardMessageId);
     }
 }

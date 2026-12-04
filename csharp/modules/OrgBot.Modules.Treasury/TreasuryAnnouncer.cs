@@ -1,21 +1,19 @@
 using Discord;
 using Discord.WebSocket;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using OrgBot.Abstractions.Events;
 
 namespace OrgBot.Modules.Treasury;
 
 /// <summary>Posts every treasury change to the configured channel.</summary>
 public sealed class TreasuryAnnouncer(
-    DiscordSocketClient client, IOrgEventBus events, IOptionsMonitor<TreasuryOptions> options, ILogger<TreasuryAnnouncer> logger)
+    DiscordSocketClient client, IOrgEventBus events, TreasuryAccess access, ILogger<TreasuryAnnouncer> logger)
 {
     public IDisposable Start() => events.Subscribe(OnUpdatedAsync, "treasury.updated");
 
     private async Task OnUpdatedAsync(OrgEvent orgEvent, CancellationToken ct)
     {
-        var channelId = options.CurrentValue.AnnounceChannelId;
-        if (channelId == 0 || orgEvent.Data is not TreasuryEntryDto entry)
+        if (orgEvent.Data is not TreasuryEntryDto entry || await access.GetAnnounceChannelAsync(ct) is not (> 0 and var channelId))
         {
             return;
         }
@@ -26,7 +24,7 @@ public sealed class TreasuryAnnouncer(
             return;
         }
 
-        await channel.SendMessageAsync(embed: TreasuryEmbeds.Change(entry), allowedMentions: AllowedMentions.None,
+        await channel.SendMessageAsync(embed: TreasuryViews.Change(entry), allowedMentions: AllowedMentions.None,
             options: new RequestOptions { CancelToken = ct });
     }
 }

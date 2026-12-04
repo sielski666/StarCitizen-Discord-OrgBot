@@ -60,7 +60,7 @@ public sealed class ModuleManager(
                 if (switchedOff.Contains(id))
                 {
                     _active[id] = false;
-                    logger.LogInformation("Add-on {Id} is switched off (use /addons enable {Id} to turn it on)", id, id);
+                    logger.LogInformation("Add-on {Id} is switched off (an admin can turn it on from the Org Menu)", id);
                     continue;
                 }
 
@@ -246,5 +246,5 @@ public sealed class ModuleManager(
     }
 
     private static AddonChangeResult NotInstalled(string moduleId) =>
-        new(AddonChange.NotInstalled, $"No add-on called `{moduleId}` is installed. `/addons list` shows what is.");
+        new(AddonChange.NotInstalled, $"No add-on called `{moduleId}` is installed.");
 }

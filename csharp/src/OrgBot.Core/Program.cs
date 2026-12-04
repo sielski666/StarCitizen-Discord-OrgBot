@@ -3,17 +3,21 @@ using Discord.Interactions;
 using Discord.WebSocket;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Options;
+using OrgBot.Abstractions.Capabilities;
 using OrgBot.Abstractions.Data;
 using OrgBot.Abstractions.Discord;
 using OrgBot.Abstractions.Events;
 using OrgBot.Abstractions.Modules;
 using OrgBot.Abstractions.Security;
+using OrgBot.Abstractions.Settings;
 using OrgBot.Core.Auth;
 using OrgBot.Core.Configuration;
 using OrgBot.Core.Data;
 using OrgBot.Core.Discord;
 using OrgBot.Core.Events;
 using OrgBot.Core.Modules;
+using OrgBot.Core.Settings;
+using OrgBot.Core.Ui;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -96,6 +100,10 @@ using (var bootLoggerFactory = LoggerFactory.Create(logging => logging.AddConsol
 }
 
 builder.Services.AddSingleton<ModuleStateStore>();
+builder.Services.AddSingleton<IAddonSettings, AddonSettingsStore>();
+builder.Services.AddSingleton<IAddonServices, AddonServices>();
+builder.Services.AddSingleton<MenuStore>();
+builder.Services.AddSingleton<OrgMenuService>();
 builder.Services.AddSingleton<ModuleManager>();
 builder.Services.AddSingleton<ILoadedModules>(sp => sp.GetRequiredService<ModuleManager>());
 builder.Services.AddHostedService<AddonLifecycleService>();

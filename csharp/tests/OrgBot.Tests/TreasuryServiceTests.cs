@@ -63,6 +63,58 @@ public sealed class TreasuryServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Payouts_are_all_or_nothing_and_show_up_in_members_earnings()
+    {
+        const ulong Alice = 1, Bob = 2;
+        await _treasury.SetAsync(1_000, Finance);
+
+        var tooMuch = await _treasury.PayOutAsync("jobs", "7", "Job #7: Escort", [(Alice, 600), (Bob, 600)], Finance);
+        Assert.Equal(TreasuryOutcome.InsufficientFunds, tooMuch.Outcome);
+        Assert.Contains("needs 1,200", tooMuch.Message);
+        Assert.Equal(0, (await _treasury.GetEarningsAsync(Alice)).Total);
+        Assert.Equal(1_000, (await _treasury.GetStatusAsync()).Balance);
+
+        var paid = await _treasury.PayOutAsync("jobs", "8", "Job #8: Cargo", [(Alice, 300), (Bob, 200)], Finance);
+        Assert.True(paid.Succeeded);
+        Assert.Equal(500, paid.Entry!.BalanceAfter);
+        Assert.Equal(TreasuryEntryKind.Payout, (await _treasury.GetHistoryAsync())[0].Kind);
+
+        await _treasury.PayOutAsync("jobs", "9", "Job #9: Mining", [(Alice, 100)], Finance);
+        var earnings = await _treasury.GetEarningsAsync(Alice);
+        Assert.Equal(400, earnings.Total);
+        Assert.Equal(["Job #9: Mining", "Job #8: Cargo"], earnings.Recent.Select(r => r.Description));
+        Assert.Equal(200, (await _treasury.GetEarningsAsync(Bob)).Total);
+
+        var payoutEvent = _published.Last(e => e.Type == "treasury.payout");
+        Assert.Equal([Alice], payoutEvent.Audience); // only the people paid see it in their overlay
+    }
+
+    [Fact]
+    public async Task Wallet_capability_pays_through_the_treasury()
+    {
+        await _treasury.SetAsync(500, Finance);
+        var wallet = new TreasuryWallet(_treasury, null!);
+
+        Assert.Equal("treasury", wallet.ProvidedBy);
+        Assert.Equal(500, await wallet.GetBalanceAsync());
+        var result = await wallet.PayOutAsync(new OrgBot.Abstractions.Capabilities.WalletPayoutRequest(
+            "jobs", "1", "Job #1", [new(7, 200)], Finance));
+        Assert.True(result.Succeeded);
+        Assert.Equal(300, result.BalanceAfter);
+        Assert.False((await wallet.PayOutAsync(new("jobs", "2", "Job #2", [new(7, 999)], Finance))).Succeeded);
+    }
+
+    [Theory]
+    [InlineData(true, new ulong[0], 0UL, true)]
+    [InlineData(false, new ulong[] { 9 }, 9UL, true)]
+    [InlineData(false, new ulong[] { 8 }, 9UL, false)]
+    [InlineData(false, new ulong[0], 0UL, false)]
+    public void Finance_is_admins_or_the_finance_role(bool admin, ulong[] roles, ulong financeRole, bool expected)
+    {
+        Assert.Equal(expected, TreasuryAccess.IsFinance(admin, roles, financeRole));
+    }
+
+    [Fact]
     public async Task Rejects_bad_amounts_and_long_notes()
     {
         Assert.Equal(TreasuryOutcome.InvalidAmount, (await _treasury.SetAsync(-1, Finance)).Outcome);
