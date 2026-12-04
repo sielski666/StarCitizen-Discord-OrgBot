@@ -110,6 +110,9 @@ publish/
     └── OrgBot.Modules.Treasury/
 ```
 
+**To let members sign in to the overlay, follow [docs/HOSTING.md](docs/HOSTING.md)**: a free tunnel from your own PC
+for testing, or an always-on server with HTTPS.
+
 Run `OrgBot` from inside that folder. Data (the SQLite database and the key files that sign login tokens) goes in `data/`.
 Back that folder up, and keep it private.
 
@@ -242,7 +245,7 @@ A see-through window that sits on top of Star Citizen. Run the game in **Borderl
 **Sign-in:** enter the bot's address and press **Sign in with Discord**. The browser opens, you approve, and the overlay
 remembers you for 7 days. The token is stored encrypted for your Windows user, in `%APPDATA%\OrgBotOverlay\settings.json`.
 For sign-in to work, the bot needs `Auth:ClientId`, `Auth:ClientSecret` and `Auth:RedirectUri` set, and it must be reachable
-from members' PCs (`Urls`, normally behind HTTPS).
+from members' PCs (`Urls`, normally behind HTTPS). Step by step: [docs/HOSTING.md](docs/HOSTING.md).
 
 **Build it for members:**
 
