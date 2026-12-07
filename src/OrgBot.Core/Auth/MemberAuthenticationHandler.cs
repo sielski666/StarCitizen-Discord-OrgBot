@@ -33,6 +33,12 @@ public sealed class MemberAuthenticationHandler(
             return Task.FromResult(AuthenticateResult.Fail("Invalid or expired token"));
         }
 
+        // Signed in through another server (the org has since moved): sign in again here.
+        if (member.GuildId != 0 && orgGuild.GuildId is var current and not 0 && member.GuildId != current)
+        {
+            return Task.FromResult(AuthenticateResult.Fail("Signed in through a different server; sign in again"));
+        }
+
         // If the full member list is cached, reject people who have since left the server.
         if (orgGuild.Guild is { HasAllMembers: true } guild && guild.GetUser(member.UserId) is null)
         {

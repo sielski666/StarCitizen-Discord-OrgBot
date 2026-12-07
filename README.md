@@ -81,7 +81,7 @@ Amounts can be typed the way people say them: `250000`, `250,000`, `250k`, `1.5m
 3. Create `src/OrgBot.Core/appsettings.Local.json` (git-ignored) with your secrets:
    ```json
    {
-     "Discord": { "Token": "YOUR_BOT_TOKEN", "GuildId": 123456789012345678 },
+     "Discord": { "Token": "YOUR_BOT_TOKEN" },
      "Auth": { "ClientId": "YOUR_APP_ID", "ClientSecret": "YOUR_CLIENT_SECRET" }
    }
    ```
@@ -126,7 +126,7 @@ from dropdowns under **Admin** in the Org Menu.
 | Setting | Meaning |
 |---|---|
 | `Discord:Token` | Bot token. |
-| `Discord:GuildId` | Your org's server id. `/setup start` registers there instantly (global registration can take an hour). |
+| `Discord:GuildId` | Optional. Leave it out and the bot uses the server it's invited to (while it's in two, the one it joined last, so moving the org is just inviting it to the new server). Only members of that server can sign in. Set it to pin one server. |
 | `Urls` | Where the web API listens (default `http://localhost:5080`). |
 | `Modules:Directory` | Folder of add-on folders (default `modules`). |
 | `Modules:Enabled` / `Modules:Disabled` | Allow-list / block-list of add-on ids, checked at start-up. Excluded add-ons aren't loaded at all. For day-to-day on/off, use the Admin button. |

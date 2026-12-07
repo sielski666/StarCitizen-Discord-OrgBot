@@ -6,7 +6,10 @@ public sealed class DiscordOptions
     /// <summary>Bot token from the Discord Developer Portal. Leave empty to run the web host without Discord.</summary>
     public string Token { get; set; } = "";
 
-    /// <summary>The org's server. Slash commands are registered here (instantly) instead of globally.</summary>
+    /// <summary>
+    /// The org's server. Leave it 0 (the default) and the bot uses the server it has been invited to; while it is in
+    /// several (say during a move to a new server), the one it joined most recently. Set it to pin one server.
+    /// </summary>
     public ulong GuildId { get; set; }
 }
 

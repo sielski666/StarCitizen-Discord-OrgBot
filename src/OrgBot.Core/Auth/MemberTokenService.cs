@@ -6,7 +6,8 @@ using OrgBot.Core.Configuration;
 
 namespace OrgBot.Core.Auth;
 
-public sealed record MemberToken(ulong UserId, string DisplayName, DateTimeOffset ExpiresAt);
+/// <param name="GuildId">The server the member signed in through; 0 for tokens from before that was recorded.</param>
+public sealed record MemberToken(ulong UserId, string DisplayName, DateTimeOffset ExpiresAt, ulong GuildId = 0);
 
 /// <summary>
 /// Issues and checks the sign-in tokens that web add-ons (the overlay, a dashboard) send as
@@ -26,12 +27,12 @@ public sealed class MemberTokenService
         _time = time;
     }
 
-    public string Issue(ulong userId, string displayName) =>
-        Issue(userId, displayName, _time.GetUtcNow() + _options.TokenLifetime);
+    public string Issue(ulong userId, string displayName, ulong guildId = 0) =>
+        Issue(userId, displayName, _time.GetUtcNow() + _options.TokenLifetime, guildId);
 
-    public string Issue(ulong userId, string displayName, DateTimeOffset expiresAt)
+    public string Issue(ulong userId, string displayName, DateTimeOffset expiresAt, ulong guildId = 0)
     {
-        var payload = JsonSerializer.Serialize(new Payload(userId.ToString(), displayName));
+        var payload = JsonSerializer.Serialize(new Payload(userId.ToString(), displayName, guildId == 0 ? null : guildId.ToString()));
         return _protector.Protect(payload, expiresAt);
     }
 
@@ -47,7 +48,8 @@ public sealed class MemberTokenService
                 return false;
             }
 
-            member = new MemberToken(userId, payload.N, expiresAt);
+            var guildId = ulong.TryParse(payload.G, out var g) ? g : 0;
+            member = new MemberToken(userId, payload.N, expiresAt, guildId);
             return true;
         }
         catch (CryptographicException)
@@ -56,5 +58,5 @@ public sealed class MemberTokenService
         }
     }
 
-    private sealed record Payload(string U, string N);
+    private sealed record Payload(string U, string N, string? G = null);
 }

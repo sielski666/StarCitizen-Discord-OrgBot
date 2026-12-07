@@ -19,6 +19,7 @@ public sealed class DiscordBotService(
     InteractionService interactions,
     ModuleManager addons,
     OrgMenuService menus,
+    OrgGuild orgGuild,
     IServiceProvider services,
     IOptions<DiscordOptions> options,
     ILogger<DiscordBotService> logger) : BackgroundService
@@ -27,6 +28,7 @@ public sealed class DiscordBotService(
     private readonly Dictionary<string, IReadOnlyList<CommandModule>> _addonCommands = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _commandOwners = new(StringComparer.OrdinalIgnoreCase); // top-level command -> add-on id
     private IReadOnlyList<CommandModule> _coreCommands = [];
+    private ulong _syncedGuild;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -54,6 +56,8 @@ public sealed class DiscordBotService(
         }
 
         client.Ready += SyncCommandsAsync;
+        client.JoinedGuild += OnServersChangedAsync; // invited to the org's new server: move over to it
+        client.LeftGuild += OnServersChangedAsync;
         client.Ready += menus.RefreshPostedMenusAsync;
         addons.ActiveSetChanged += SyncCommandsAsync;
         addons.ActiveSetChanged += menus.RefreshPostedMenusAsync;
@@ -93,22 +97,55 @@ public sealed class DiscordBotService(
             var commands = _coreCommands
                 .Concat(_addonCommands.Where(kv => addons.IsActive(kv.Key)).SelectMany(kv => kv.Value))
                 .ToArray();
-            var guildId = options.Value.GuildId;
-            if (guildId != 0)
+            var guildId = orgGuild.GuildId;
+            if (guildId == 0)
             {
-                await interactions.AddModulesToGuildAsync(guildId, true, commands);
-                logger.LogInformation("Slash commands synced to guild {GuildId} ({Count} groups)", guildId, commands.Length);
+                logger.LogWarning("The bot isn't in any Discord server yet. Invite it to the org's server and it will set itself up there.");
+                return;
             }
-            else
+
+            await interactions.AddModulesToGuildAsync(guildId, true, commands);
+            logger.LogInformation("Slash commands synced to {Guild} ({GuildId}, {Count} groups)",
+                client.GetGuild(guildId)?.Name ?? "the org's server", guildId, commands.Length);
+
+            // Only the org's server shows the commands: clear them from any other server the bot is still in.
+            foreach (var other in client.Guilds.Where(g => g.Id != guildId))
             {
-                await interactions.AddModulesGloballyAsync(true, commands);
-                logger.LogWarning("Discord:GuildId not set; synced commands globally (changes can take up to an hour to appear)");
+                try
+                {
+                    await client.Rest.BulkOverwriteGuildCommands([], other.Id);
+                }
+                catch (Exception e)
+                {
+                    logger.LogWarning(e, "Couldn't clear the commands in {Guild} ({GuildId})", other.Name, other.Id);
+                }
             }
+
+            if (orgGuild.IsAutomatic && client.Guilds.Count > 1)
+            {
+                logger.LogWarning("The bot is in {Count} servers; using {Guild} ({GuildId}), the one it joined last. Remove it from the others when the move is done.",
+                    client.Guilds.Count, client.GetGuild(guildId)?.Name, guildId);
+            }
+
+            _syncedGuild = guildId;
         }
         finally
         {
             _syncGate.Release();
         }
+    }
+
+    /// <summary>Joined or left a server: if that changes which one is the org's, move the commands and menus over.</summary>
+    private async Task OnServersChangedAsync(SocketGuild guild)
+    {
+        if (orgGuild.GuildId == _syncedGuild)
+        {
+            return;
+        }
+
+        logger.LogInformation("The org's server is now {Guild} ({GuildId})", orgGuild.Guild?.Name, orgGuild.GuildId);
+        await SyncCommandsAsync();
+        await menus.RefreshPostedMenusAsync();
     }
 
     private async Task OnInteractionAsync(SocketInteraction interaction)

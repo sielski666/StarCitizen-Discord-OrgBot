@@ -54,7 +54,8 @@ builder.Services.AddSingleton(_ => new DiscordSocketClient(new DiscordSocketConf
 builder.Services.AddSingleton(sp => new InteractionService(
     sp.GetRequiredService<DiscordSocketClient>().Rest,
     new InteractionServiceConfig { DefaultRunMode = RunMode.Async, UseCompiledLambda = true, LogLevel = LogSeverity.Info }));
-builder.Services.AddSingleton<IOrgGuild, OrgGuild>();
+builder.Services.AddSingleton<OrgGuild>();
+builder.Services.AddSingleton<IOrgGuild>(sp => sp.GetRequiredService<OrgGuild>());
 builder.Services.AddSingleton<IOrgEventBus, InMemoryEventBus>();
 
 var dataOptions = config.GetSection("Data").Get<DataOptions>() ?? new DataOptions();

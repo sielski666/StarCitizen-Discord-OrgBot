@@ -41,7 +41,7 @@ Open `C:\OrgBot\appsettings.Local.json` in Notepad and replace the three `PASTEâ
 
 ```json
 {
-  "Discord": { "Token": "the bot token", "GuildId": 1428914033725018254 },
+  "Discord": { "Token": "the bot token" },
   "Auth": {
     "ClientId": "493717180584689665",
     "ClientSecret": "the client secret",

@@ -3,7 +3,10 @@ using Discord.WebSocket;
 
 namespace OrgBot.Abstractions.Discord;
 
-/// <summary>Access to the org's Discord server (the one set in <c>Discord:GuildId</c>).</summary>
+/// <summary>
+/// Access to the org's Discord server: the one set in <c>Discord:GuildId</c>, or if that is empty the server the bot
+/// was invited to (the newest one while it is in several). 0 / null while the bot is still connecting.
+/// </summary>
 public interface IOrgGuild
 {
     ulong GuildId { get; }

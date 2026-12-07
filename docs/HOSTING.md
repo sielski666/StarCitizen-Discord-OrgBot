@@ -67,7 +67,7 @@ Press **Save Changes**.
 2. Open `appsettings.Local.json` in Notepad and fill in the blanks:
    ```json
    {
-     "Discord": { "Token": "BOT TOKEN", "GuildId": 1428914033725018254 },
+     "Discord": { "Token": "BOT TOKEN" },
      "Auth": {
        "ClientId": "CLIENT ID",
        "ClientSecret": "CLIENT SECRET",
@@ -137,7 +137,7 @@ Create `/opt/orgbot/appsettings.Local.json` (owned by `orgbot`, `chmod 600`):
 ```json
 {
   "Urls": "http://127.0.0.1:5080",
-  "Discord": { "Token": "BOT TOKEN", "GuildId": 1428914033725018254 },
+  "Discord": { "Token": "BOT TOKEN" },
   "Auth": {
     "ClientId": "CLIENT ID",
     "ClientSecret": "CLIENT SECRET",
@@ -222,7 +222,20 @@ address changes.
 | "Login is not configured" | `ClientId`, `ClientSecret` or `RedirectUri` is empty. Check `appsettings.Local.json` and restart the bot. |
 | Discord says **Invalid OAuth2 redirect_uri** | The `RedirectUri` in the settings and the Redirect in the portal differ. They must match character for character, including `https://` and `/auth/callback`. |
 | "Discord did not accept the login" | Wrong Client Secret, or it was reset after you copied it. Reset it again and paste the new one. |
-| "You need to be a member of the org's Discord server" | Sign in with a Discord account that's in the org's server, and check `GuildId`. |
+| "You need to be a member of the org's Discord server" | Sign in with a Discord account that's in the org's server (the server the bot was invited to most recently). |
 | "Login session did not match" | The login started on a different address than it finished on. Use the same address in the overlay as in `RedirectUri`. |
 | Overlay says it can't reach the bot | The tunnel or Caddy isn't running, or the address in the overlay is old. Open `/health` in a browser to check. |
 | Buttons in Discord say "This interaction failed" | Two copies of the bot are running with the same token. Stop one. |
+
+## Moving the bot to a new server (e.g. from a test server to the org's)
+
+The bot works out its server by itself, so moving needs no settings:
+
+1. Invite the bot to the new server (same invite link as before).
+2. It moves over straight away: slash commands appear there and disappear from the old one, and only members of the
+   new server can sign in to the overlay (anyone signed in through the old server is asked to sign in again).
+3. In the new server run `/setup start` and press **Fix it for me** to create the channels.
+4. Kick the bot from the old server when you're done.
+
+Records (jobs, treasury, stocks…) are kept per server, so the test server's ones don't carry over.
+Turn **Public Bot** off in the Developer Portal (Bot page) so nobody else can invite it and pull it to their server.

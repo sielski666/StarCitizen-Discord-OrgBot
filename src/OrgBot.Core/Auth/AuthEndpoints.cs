@@ -99,6 +99,13 @@ public static class AuthEndpoints
             }
 
             var userId = ulong.Parse(identity.Id);
+            var guildId = orgGuild.GuildId;
+            if (guildId == 0)
+            {
+                return Fail("The bot isn't in a Discord server yet, or is still connecting. Invite it to the org's server, then try again.",
+                    StatusCodes.Status503ServiceUnavailable, login.Redirect, options.Value);
+            }
+
             var member = await orgGuild.GetMemberAsync(userId, ct);
             if (member is null)
             {
@@ -106,7 +113,7 @@ public static class AuthEndpoints
             }
 
             var displayName = member.DisplayName ?? identity.GlobalName ?? identity.Username;
-            var token = tokens.Issue(userId, displayName);
+            var token = tokens.Issue(userId, displayName, guildId);
 
             // Re-check: options may have changed since the login started.
             if (login.Redirect is not null && IsAllowedRedirect(login.Redirect, options.Value))
