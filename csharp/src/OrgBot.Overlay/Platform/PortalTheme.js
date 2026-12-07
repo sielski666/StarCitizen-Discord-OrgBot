@@ -8,7 +8,9 @@ if (!T) {
   T = window.__orgbotTheme = (function () {
     var TEXT = '#eceef2', DIM = '#8e95a3', ACCENT = '#5ccad6', SURFACE = '#151a20', SCREEN = '#0e1318',
         GLASS = 'rgba(255, 255, 255, 0.08)', TEAL_SOFT = 'rgba(79, 195, 209, 0.14)', LINE = 'rgba(255, 255, 255, 0.1)',
-        FILL = 'linear-gradient(135deg, #4fc3d1 0%, #3a9fb5 100%)';
+        FILL = 'linear-gradient(135deg, #4fc3d1 0%, #3a9fb5 100%)',
+        TINT = 'linear-gradient(135deg, rgba(79, 195, 209, 0.16) 0%, rgba(58, 159, 181, 0.06) 100%)',
+        TINT_LINE = '1px solid rgba(79, 195, 209, 0.22)';
     var SKIP = /^(IMG|VIDEO|CANVAS|IFRAME|SVG|PATH|G|USE|PICTURE|SOURCE|SCRIPT|STYLE|LINK|META|NOSCRIPT|BR|HEAD|TITLE|OPTION)$/i;
     var BUTTON = 'button, [role="button"], input[type="submit"], input[type="button"], .wp-element-button, ' +
                  '.wp-block-button__link, .shared-button, a[class*="button"], a[class*="btn"]';
@@ -55,6 +57,12 @@ if (!T) {
       touched.delete(el);
     }
 
+    // A "button" that is really a row or a card: tall, wide, or holding several blocks of text.
+    function isPanel(el) {
+      var r = el.getBoundingClientRect();
+      return r.height >= 48 || r.width >= 320 || el.querySelectorAll('div, p, small, h1, h2, h3, h4, h5, h6').length >= 2;
+    }
+
     function wanted(el) {
       return el.nodeType === 1 && !SKIP.test(el.tagName) && el.id !== id && !(el.closest && el.closest('svg'));
     }
@@ -67,8 +75,16 @@ if (!T) {
       var button = el.matches(BUTTON);
       var image = cs.backgroundImage || 'none', picture = image.indexOf('url(') >= 0;
       var bg = rgb(cs.backgroundColor), keepText = false;
+      var panel = button && !picture && isPanel(el);
 
-      if (bg && bg.a > 0.35 && !picture) {
+      if (panel) {
+        // Big clickable rows and tiles (expandable rows, timeline cards) get the overlay's soft teal card, not
+        // the solid teal of an action button, which is too loud over a large area.
+        set(el, 'background', TINT);
+        set(el, 'border', TINT_LINE);
+        set(el, 'box-shadow', 'none');
+        set(el, 'color', TEXT);
+      } else if (bg && bg.a > 0.35 && !picture) {
         var L = lum(bg), H = hsl(bg);
         if (blueish(bg)) {
           if (button) set(el, 'background', FILL); else set(el, 'background-color', TEAL_SOFT);
@@ -82,7 +98,7 @@ if (!T) {
           keepText = true;                                                // coloured status badges keep their text
         }
       }
-      if (!picture && image.indexOf('gradient') >= 0) {
+      if (!panel && !picture && image.indexOf('gradient') >= 0) {
         var stops = colours(image);
         if (stops.some(blueish)) {
           if (button) set(el, 'background', FILL); else { set(el, 'background-image', 'none'); set(el, 'background-color', TEAL_SOFT); }
@@ -93,7 +109,7 @@ if (!T) {
       }
 
       var fg = rgb(cs.color);
-      if (fg && fg.a > 0.3 && !keepText) {
+      if (fg && fg.a > 0.3 && !keepText && !panel) {
         var FL = lum(fg);
         var link = el.tagName === 'A' || (el.closest && el.closest('a'));
         if (blueish(fg)) set(el, 'color', link || hsl(fg).l < 0.62 ? ACCENT : TEXT); // pale blue body text is just text
