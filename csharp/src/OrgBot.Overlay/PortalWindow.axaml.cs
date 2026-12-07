@@ -11,19 +11,18 @@ public sealed partial class PortalWindow : Window
     private readonly OverlaySettings _settings;
 
     // For the XAML previewer.
-    public PortalWindow() : this(new OverlaySettings())
+    public PortalWindow() : this(new OverlaySettings(), null)
     {
     }
 
-    public PortalWindow(OverlaySettings settings)
+    /// <param name="overlay">The overlay window: the portal first opens on the same screen.</param>
+    public PortalWindow(OverlaySettings settings, Window? overlay)
     {
         _settings = settings;
         InitializeComponent();
 
-        Position = new PixelPoint((int)settings.PortalLeft, (int)settings.PortalTop);
-        Width = Math.Max(MinWidth, settings.PortalWidth);
-        Height = Math.Max(MinHeight, settings.PortalHeight);
-        PortalTitle.Text = settings.PortalName.ToUpperInvariant();
+        PlaceWindow(overlay);
+        PortalTitle.Text = settings.PortalName;
         Title = settings.PortalName;
         PortalAddress.Text = settings.PortalAddress?.Host ?? "";
         Web.Source = settings.PortalAddress;
@@ -49,6 +48,8 @@ public sealed partial class PortalWindow : Window
         BrowserButton.Click += (_, _) => OpenInBrowser();
         FailedBrowserButton.Click += (_, _) => OpenInBrowser();
         CloseButton.Click += (_, _) => Close();
+        MaximiseButton.Click += (_, _) => ToggleMaximised();
+        Header.DoubleTapped += (_, _) => ToggleMaximised();
 
         Web.PageChanged += () =>
         {
@@ -64,6 +65,47 @@ public sealed partial class PortalWindow : Window
         BackButton.IsEnabled = false;
     }
 
+    /// <summary>
+    /// Where it was last left, or (the first time) most of the screen the overlay is on, centred, so the site has
+    /// room to lay out like it does in a browser.
+    /// </summary>
+    private void PlaceWindow(Window? overlay)
+    {
+        if (_settings is { PortalLeft: { } left, PortalTop: { } top, PortalWidth: { } width, PortalHeight: { } height })
+        {
+            Position = new PixelPoint((int)left, (int)top);
+            Width = Math.Max(MinWidth, width);
+            Height = Math.Max(MinHeight, height);
+        }
+        else if (((overlay is null ? null : Screens.ScreenFromWindow(overlay)) ?? Screens.Primary) is { } screen)
+        {
+            var area = screen.WorkingArea;
+            var scale = screen.Scaling <= 0 ? 1 : screen.Scaling;
+            Width = Math.Max(MinWidth, area.Width * OverlaySettings.PortalScreenShare / scale);
+            Height = Math.Max(MinHeight, area.Height * OverlaySettings.PortalScreenShare / scale);
+            Position = new PixelPoint(
+                area.X + (int)((area.Width - Width * scale) / 2),
+                area.Y + (int)((area.Height - Height * scale) / 2));
+        }
+        else
+        {
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
+        if (_settings.PortalMaximized)
+        {
+            WindowState = WindowState.Maximized;
+        }
+
+        MaximiseButton.Content = WindowState == WindowState.Maximized ? "❐" : "▢";
+    }
+
+    private void ToggleMaximised()
+    {
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        MaximiseButton.Content = WindowState == WindowState.Maximized ? "❐" : "▢";
+    }
+
     private void OpenInBrowser()
     {
         if ((Web.CurrentAddress ?? _settings.PortalAddress) is { } address)
@@ -74,6 +116,7 @@ public sealed partial class PortalWindow : Window
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
+        _settings.PortalMaximized = WindowState == WindowState.Maximized;
         if (WindowState == WindowState.Normal)
         {
             _settings.PortalLeft = Position.X;

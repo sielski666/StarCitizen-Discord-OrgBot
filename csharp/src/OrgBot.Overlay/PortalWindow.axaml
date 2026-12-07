@@ -3,30 +3,28 @@
         xmlns:platform="using:OrgBot.Overlay.Platform"
         x:Class="OrgBot.Overlay.PortalWindow"
         Title="Members Portal"
-        Width="1000" Height="760" MinWidth="520" MinHeight="400"
+        Width="1280" Height="860" MinWidth="520" MinHeight="400"
         SystemDecorations="None"
         Topmost="True"
         CanResize="True"
-        Background="#060E16">
+        Background="#121419">
 
   <!--
     A normal, solid window (not see-through like the overlay): Windows can't draw a web page inside a
     transparent, click-through window. It sits on top of the game and hides with the overlay (F9 / auto-hide).
   -->
-  <Border BorderBrush="{StaticResource HudAccent}" BorderThickness="1" Background="{StaticResource HudBg}">
+  <Border BorderBrush="#26FFFFFF" BorderThickness="1" Background="#121419">
     <Grid RowDefinitions="Auto,*,Auto">
 
       <!-- Header: drag to move -->
       <Border Grid.Row="0" Name="Header" Background="Transparent" Padding="12,8,8,6">
         <Grid ColumnDefinitions="Auto,*,Auto">
           <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-            <Panel Width="24" Height="24">
-              <Path Data="M6,1 L18,1 L23,12 L18,23 L6,23 L1,12 Z" Fill="#334FE3FF" Stroke="{StaticResource HudAccent}" StrokeThickness="1.5"
-                    Effect="drop-shadow(0 0 6 #AA4FE3FF)" />
-              <TextBlock Text="◈" FontSize="11" Foreground="{StaticResource HudAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Panel>
+            <Border Classes="logo">
+              <TextBlock Text="◈" />
+            </Border>
             <StackPanel VerticalAlignment="Center">
-              <TextBlock Classes="glow" Name="PortalTitle" Text="MEMBERS PORTAL" FontWeight="Bold" FontSize="12.5" LetterSpacing="2" />
+              <TextBlock Classes="glow" Name="PortalTitle" Text="Members Portal" FontWeight="SemiBold" FontSize="13.5" />
               <TextBlock Classes="dim" Name="PortalAddress" FontSize="10.5" TextTrimming="CharacterEllipsis" />
             </StackPanel>
           </StackPanel>
@@ -35,6 +33,7 @@
             <Button Classes="icon" Name="HomeButton" Content="⌂" ToolTip.Tip="Back to the portal's front page" />
             <Button Classes="icon" Name="ReloadButton" Content="⟳" ToolTip.Tip="Reload" />
             <Button Classes="icon" Name="BrowserButton" Content="↗" ToolTip.Tip="Open this page in your browser" />
+            <Button Classes="icon" Name="MaximiseButton" Content="▢" ToolTip.Tip="Fill the screen (or double-click the title bar)" />
             <Button Classes="icon close" Name="CloseButton" Content="✕" ToolTip.Tip="Close the portal" />
           </StackPanel>
         </Grid>

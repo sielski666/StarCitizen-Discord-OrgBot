@@ -41,13 +41,19 @@ public sealed class OverlaySettings
     /// <summary>Only https addresses are opened. Empty hides the Portal tab.</summary>
     public string PortalUrl { get; set; } = "https://armorex.org/members/";
 
-    public double PortalLeft { get; set; } = 480;
+    /// <summary>Where the portal window was last left. Empty until then: it opens at most of the screen, centred.</summary>
+    public double? PortalLeft { get; set; }
 
-    public double PortalTop { get; set; } = 80;
+    public double? PortalTop { get; set; }
 
-    public double PortalWidth { get; set; } = 1000;
+    public double? PortalWidth { get; set; }
 
-    public double PortalHeight { get; set; } = 760;
+    public double? PortalHeight { get; set; }
+
+    public bool PortalMaximized { get; set; }
+
+    /// <summary>How much of the screen the portal window covers the first time it opens.</summary>
+    public const double PortalScreenShare = 0.85;
 
     [JsonIgnore]
     public Uri? PortalAddress => PortalAddressOf(PortalUrl);

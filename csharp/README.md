@@ -243,7 +243,8 @@ A see-through window that sits on top of Star Citizen. Run the game in **Borderl
 - **Jobs:** open jobs and events, with Join and Leave buttons. Jobs above your level say so.
 - **Me:** your level and progress, Org Credits, reputation, IOUs owed to you, stocks, and the org treasury.
 - **Portal:** the org's members website (the [ArmorEx Members Portal](https://armorex.org/members/) by default) in its own
-  window on top of the game. It **works without the bot**: no sign-in to the overlay, just **Login with Discord** on the
+  window on top of the game, sized to most of the screen the first time (then wherever you leave it; **▢** or a
+  double-click on its title bar fills the screen). It **works without the bot**: no sign-in to the overlay, just **Login with Discord** on the
   site, which is remembered next time. It uses Microsoft Edge WebView2, which is built into Windows 10 and 11, and
   **Open in my browser** is always there as a fallback. Change `PortalName` and `PortalUrl` in `settings.json` for
   another site (https only), or empty `PortalUrl` to hide the tab. The portal window hides with F9 and auto-hide.

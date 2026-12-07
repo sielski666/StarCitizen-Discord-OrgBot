@@ -11,22 +11,20 @@
         TransparencyLevelHint="Transparent"
         CanResize="True">
 
-  <!-- The frame's angled corners are cut in code (MainWindow.axaml.cs) so they stay the same size when resized. -->
-  <Border Name="Frame" Margin="10" Background="{StaticResource HudBg}">
+  <!-- Rounded dark glass with a hairline edge. The margin leaves room for the soft shadow. -->
+  <Border Name="Frame" Margin="10" Background="{StaticResource HudBg}" CornerRadius="14" ClipToBounds="True"
+          BorderBrush="#1FFFFFFF" BorderThickness="1" BoxShadow="0 6 24 0 #73000000">
     <Panel>
-    <Border Background="{StaticResource HudGrid}" IsHitTestVisible="False" />
     <Grid RowDefinitions="Auto,*,Auto">
 
       <!-- Header: drag to move -->
       <Border Grid.Row="0" Name="Header" Background="Transparent" Padding="14,10,8,6">
         <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
-          <Panel Width="28" Height="28">
-            <Path Data="M7,1 L21,1 L27,14 L21,27 L7,27 L1,14 Z" Fill="#334FE3FF" Stroke="{StaticResource HudAccent}" StrokeThickness="1.5"
-                  Effect="drop-shadow(0 0 6 #AA4FE3FF)" />
-            <TextBlock Text="◢" FontSize="11" Foreground="{StaticResource HudAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Panel>
+          <Border Classes="logo">
+            <TextBlock Text="◆" />
+          </Border>
           <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-            <TextBlock Classes="glow" Text="ORG COMMS" FontWeight="Bold" FontSize="13" LetterSpacing="2.5" />
+            <TextBlock Classes="glow" Text="Org Comms" FontWeight="SemiBold" FontSize="14" />
             <TextBlock Classes="dim" FontSize="10.5" Text="{Binding Who}" IsVisible="{Binding SignedIn}" />
           </StackPanel>
           <Border Grid.Column="3" Classes="pill" Margin="0,0,6,0">
@@ -54,7 +52,7 @@
               <Panel Width="52" Height="52">
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Classes="glyph" Text="✉" />
-                  <TextBlock Classes="label" Text="COMMS" />
+                  <TextBlock Classes="label" Text="Comms" />
                 </StackPanel>
                 <Border Classes="badge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
                         IsVisible="{Binding UnreadBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -97,7 +95,7 @@
                                 Background="{Binding MentionsMe, Converter={x:Static vm:Brushes.MentionFill}}">
                           <Grid ColumnDefinitions="40,*">
                             <Panel Classes="avatar" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,3,0,0" IsVisible="{Binding ShowHeader}">
-                              <Path Classes="hex" Fill="{Binding AvatarBrush}" Stroke="{Binding AuthorBrush}" />
+                              <Path Classes="hex" Fill="{Binding AvatarBrush}" />
                               <TextBlock Text="{Binding Initials}" Foreground="{Binding AuthorBrush}" />
                             </Panel>
                             <StackPanel Grid.Column="1">
@@ -136,7 +134,7 @@
             <TabItem.Header>
               <StackPanel VerticalAlignment="Center" Width="52">
                 <TextBlock Classes="glyph" Text="🔊" />
-                <TextBlock Classes="label" Text="VOICE" />
+                <TextBlock Classes="label" Text="Voice" />
               </StackPanel>
             </TabItem.Header>
             <ScrollViewer Margin="10,8,12,12">
@@ -191,7 +189,7 @@
               <Panel Width="52" Height="52">
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Classes="glyph" Text="◆" />
-                  <TextBlock Classes="label" Text="JOBS" />
+                  <TextBlock Classes="label" Text="Jobs" />
                 </StackPanel>
                 <Border Classes="badge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
                         IsVisible="{Binding JobsBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -243,7 +241,7 @@
             <TabItem.Header>
               <StackPanel VerticalAlignment="Center" Width="52">
                 <TextBlock Classes="glyph" Text="◉" />
-                <TextBlock Classes="label" Text="ME" />
+                <TextBlock Classes="label" Text="Me" />
               </StackPanel>
             </TabItem.Header>
             <ScrollViewer Margin="10,8,12,12">
@@ -286,17 +284,15 @@
             <TabItem.Header>
               <StackPanel VerticalAlignment="Center" Width="52">
                 <TextBlock Classes="glyph" Text="⇄" />
-                <TextBlock Classes="label" Text="LINK" />
+                <TextBlock Classes="label" Text="Sign in" />
               </StackPanel>
             </TabItem.Header>
             <ScrollViewer>
         <StackPanel Margin="18,0" VerticalAlignment="Center" Spacing="14">
-          <Panel Width="60" Height="56" HorizontalAlignment="Left">
-            <Path Data="M15,1 L45,1 L59,28 L45,55 L15,55 L1,28 Z" Fill="#264FE3FF" Stroke="{StaticResource HudAccent}" StrokeThickness="2"
-                  Effect="drop-shadow(0 0 12 #AA4FE3FF)" />
-            <TextBlock Text="◢" FontSize="22" Foreground="{StaticResource HudAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Panel>
-          <TextBlock Classes="kicker" Text="SECURE UPLINK" />
+          <Border Classes="logo large" HorizontalAlignment="Left">
+            <TextBlock Text="◆" />
+          </Border>
+          <TextBlock Classes="kicker" Text="ORG BOT" />
           <TextBlock Classes="big" Text="Welcome aboard" Margin="0,-8,0,0" />
           <TextBlock Classes="dim" FontSize="12.5" TextWrapping="Wrap"
                      Text="Your org's channels, voice, jobs and account, right on top of the game. Enter the bot's address; your admin has it. The Portal tab works without this." />
@@ -318,7 +314,7 @@
             <TabItem.Header>
               <StackPanel VerticalAlignment="Center" Width="52">
                 <TextBlock Classes="glyph" Text="◈" />
-                <TextBlock Classes="label" Text="PORTAL" />
+                <TextBlock Classes="label" Text="Portal" />
               </StackPanel>
             </TabItem.Header>
             <ScrollViewer Margin="10,8,12,12">
@@ -347,9 +343,9 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:ToastItem">
               <Button Padding="0" Margin="0,0,0,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                      BorderThickness="0" Background="Transparent" CornerRadius="3"
+                      BorderThickness="0" Background="Transparent" CornerRadius="10"
                       Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenToastCommand}" CommandParameter="{Binding}">
-                <Border Background="#F2072430" CornerRadius="3" BorderThickness="2,1,1,1" Padding="12,10"
+                <Border Background="#F51E2129" CornerRadius="10" BorderThickness="1" Padding="12,10"
                         BorderBrush="{Binding Important, Converter={x:Static vm:Brushes.ToastLine}}" BoxShadow="0 8 24 0 #A6000000">
                   <Grid ColumnDefinitions="Auto,*">
                     <Ellipse Width="9" Height="9" VerticalAlignment="Top" Margin="0,5,10,0"
@@ -384,11 +380,6 @@
         </Border>
       </Grid>
     </Grid>
-    <!-- Hologram scanlines and the glowing frame edge, on top of everything but never in the way of clicks. -->
-    <Border Background="{StaticResource HudScan}" IsHitTestVisible="False" />
-    <Path Name="FrameLine" Stroke="#8C4FE3FF" StrokeThickness="1.5" IsHitTestVisible="False" />
-    <Path Name="FrameAccent" Stroke="{StaticResource HudAccent}" StrokeThickness="3" IsHitTestVisible="False"
-          Effect="drop-shadow(0 0 8 #CC4FE3FF)" />
     </Panel>
   </Border>
 </Window>

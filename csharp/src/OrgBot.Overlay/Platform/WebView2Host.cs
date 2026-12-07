@@ -118,7 +118,7 @@ public sealed partial class WebView2Host : NativeControlHost
             }
 
             _controller = controller;
-            controller.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, 6, 14, 22);
+            controller.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, 18, 20, 25);
             var web = controller.CoreWebView2;
             web.Settings.AreDevToolsEnabled = false;
             web.Settings.IsStatusBarEnabled = false;

@@ -66,13 +66,13 @@ public static class Avatars
 
     public static IBrush FillFor(string id)
     {
-        // A see-through tint of the member's colour, so the hexagon reads as a hologram.
+        // A soft tint of the member's colour behind their initials.
         var c = Color.Parse(Colors[Index(id)]);
         return new LinearGradientBrush
         {
             StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
             EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
-            GradientStops = [new GradientStop(Color.FromArgb(0x55, c.R, c.G, c.B), 0), new GradientStop(Color.FromArgb(0x14, c.R, c.G, c.B), 1)],
+            GradientStops = [new GradientStop(Color.FromArgb(0x4D, c.R, c.G, c.B), 0), new GradientStop(Color.FromArgb(0x2E, c.R, c.G, c.B), 1)],
         };
     }
 

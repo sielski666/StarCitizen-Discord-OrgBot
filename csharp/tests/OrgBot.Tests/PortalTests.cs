@@ -130,6 +130,33 @@ public sealed class PortalTests
     }
 
     [Fact]
+    public void Portal_window_has_no_saved_size_until_it_is_first_closed()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"overlay-{Guid.NewGuid():N}.json");
+        try
+        {
+            var fresh = new OverlaySettings();
+            Assert.Null(fresh.PortalWidth); // opens at most of the screen the first time
+            Assert.False(fresh.PortalMaximized);
+            Assert.InRange(OverlaySettings.PortalScreenShare, 0.7, 0.95);
+
+            fresh.PortalLeft = 100;
+            fresh.PortalTop = 50;
+            fresh.PortalWidth = 1600;
+            fresh.PortalHeight = 900;
+            fresh.PortalMaximized = true;
+            fresh.Save(path);
+            var loaded = OverlaySettings.Load(path);
+            Assert.Equal((100d, 50d, 1600d, 900d, true),
+                (loaded.PortalLeft!.Value, loaded.PortalTop!.Value, loaded.PortalWidth!.Value, loaded.PortalHeight!.Value, loaded.PortalMaximized));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Members_signed_in_to_the_bot_start_on_the_sign_in_tab_until_connected()
     {
         var vm = new MainViewModel(new OverlaySettings { SavedToken = "plain:dG9rZW4=" }, _ => { });
