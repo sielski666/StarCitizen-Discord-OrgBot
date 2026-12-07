@@ -17,6 +17,7 @@ namespace OrgBot.Modules.Overlay;
 /// GET  /overlay/api/channels                     channels they can read
 /// GET  /overlay/api/channels/{id}/messages       recent history (?before=messageId for older)
 /// POST /overlay/api/channels/{id}/messages       { "content": "..." }  posted under their name via webhook
+/// GET  /overlay/api/channels/{id}/members?q=   who you can @mention there (for the @ popup)
 /// GET  /overlay/api/voice                        voice channels and who is in them
 /// POST /overlay/api/voice/{id}/join              moves them there if they're already in voice, else gives the discord:// link
 /// GET  /overlay/ws?access_token=...              live updates (WebSocket)
@@ -81,6 +82,19 @@ public sealed class OverlayModule : IWebModule
             return Results.Ok(messages
                 .OrderBy(m => m.Timestamp)
                 .Select(m => OverlayMapping.ToDto(m, webhooks.IsOverlayWebhook(m.Author))));
+        });
+
+        api.MapGet("/channels/{channelId}/members", async (ulong channelId, string? q, HttpContext http, ChannelAccess access, CancellationToken ct) =>
+        {
+            if (await access.GetReadableAsync(http.User.GetDiscordUserId(), channelId, ct) is not { } target)
+            {
+                return Results.NotFound();
+            }
+
+            // Only people who can see the channel: pinging anyone else does nothing in Discord either.
+            var candidates = target.Channel.Guild.Users.Where(u => !u.IsBot && u.Id != target.Member.Id && ChannelAccess.CanRead(u, target.Channel));
+            return Results.Ok(Mentions.Suggest(candidates, q, OverlayMapping.NameOf, u => u.Username)
+                .Select(u => new OverlayMemberSuggestion(u.Id.ToString(), OverlayMapping.NameOf(u), u.Username, u.GetDisplayAvatarUrl(size: 64))));
         });
 
         api.MapPost("/channels/{channelId}/messages", async (

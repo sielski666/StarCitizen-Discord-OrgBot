@@ -37,4 +37,31 @@ public static partial class Mentions
                 : $"<@{found}>{rest}";
         });
     }
+
+    /// <summary>
+    /// Who to suggest after "@" in the overlay: names that start with what was typed come first, then names that contain
+    /// it, each shortest-first. An empty query lists everyone (alphabetically).
+    /// </summary>
+    public static IReadOnlyList<T> Suggest<T>(IEnumerable<T> members, string? query, Func<T, string> display, Func<T, string> username, int limit = 8)
+    {
+        var q = (query ?? "").Trim().TrimStart('@');
+        int Rank(T m)
+        {
+            if (q.Length == 0) return 0;
+            var d = display(m);
+            var u = username(m);
+            if (d.StartsWith(q, StringComparison.OrdinalIgnoreCase) || u.StartsWith(q, StringComparison.OrdinalIgnoreCase)) return 0;
+            if (d.Split(' ', '_', '.', '-').Any(w => w.StartsWith(q, StringComparison.OrdinalIgnoreCase))) return 1;
+            return d.Contains(q, StringComparison.OrdinalIgnoreCase) || u.Contains(q, StringComparison.OrdinalIgnoreCase) ? 2 : -1;
+        }
+
+        return members
+            .Select(m => (Member: m, Rank: Rank(m)))
+            .Where(x => x.Rank >= 0)
+            .OrderBy(x => x.Rank).ThenBy(x => q.Length == 0 ? 0 : display(x.Member).Length)
+            .ThenBy(x => display(x.Member), StringComparer.OrdinalIgnoreCase)
+            .Take(limit)
+            .Select(x => x.Member)
+            .ToList();
+    }
 }

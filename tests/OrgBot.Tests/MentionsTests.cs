@@ -17,4 +17,13 @@ public class MentionsTests
     [InlineData("mail me@sielski.com", "mail me@sielski.com")]
     [InlineData("<@1> already", "<@1> already")]
     public void Typed_names_become_real_mentions(string typed, string sent) => Assert.Equal(sent, Mentions.Link(typed, Members));
+
+    [Theory]
+    [InlineData("si", "Sielski")]
+    [InlineData("@ro", "Rook")]
+    [InlineData("666", "Sielski")]      // matches the username too
+    [InlineData("", "Kaine,kaine,Rook,Sielski")]
+    [InlineData("zz", "")]
+    public void Suggestions_put_prefix_matches_first(string typed, string expected) =>
+        Assert.Equal(expected, string.Join(",", Mentions.Suggest(Members, typed, m => m.Item2, m => m.Item3).Select(m => m.Item2)));
 }

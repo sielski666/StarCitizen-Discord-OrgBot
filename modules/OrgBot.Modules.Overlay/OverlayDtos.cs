@@ -35,6 +35,9 @@ public sealed record JoinVoiceResult(bool Moved, string Url, string? Note = null
 
 public sealed record OverlayVoiceMember(string Id, string Name, string AvatarUrl, bool Muted, bool Deafened);
 
+/// <summary>Someone to @mention: the overlay inserts <c>@Username</c>, which the bot turns into a real ping.</summary>
+public sealed record OverlayMemberSuggestion(string Id, string Name, string Username, string AvatarUrl);
+
 public sealed record SendMessageRequest(string Content);
 
 /// <summary>Every WebSocket frame is <c>{ "type": "...", "data": ... }</c>.</summary>
