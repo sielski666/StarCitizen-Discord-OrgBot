@@ -227,4 +227,26 @@ public sealed class PortalTests
     [InlineData("members.armorex.org", "members.armorex.org")]
     public void Portal_theme_matches_the_site_with_or_without_www(string host, string expected) =>
         Assert.Equal(expected, PortalThemeScript.BareHost(host));
+
+    [Fact]
+    public void WebView2_loader_is_carried_in_the_overlay_and_unpacked_once()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"loader-{Guid.NewGuid():N}");
+        try
+        {
+            var first = WebView2Loader.Unpack(folder);
+            var dll = Path.Combine(first, WebView2Loader.FileName);
+            Assert.True(File.Exists(dll));
+            Assert.True(new FileInfo(dll).Length > 50_000);
+            Assert.Equal((byte)'M', File.ReadAllBytes(dll)[0]); // a Windows DLL ("MZ")
+            var written = File.GetLastWriteTimeUtc(dll);
+
+            Assert.Equal(first, WebView2Loader.Unpack(folder)); // the same folder, not written again
+            Assert.Equal(written, File.GetLastWriteTimeUtc(dll));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
 }

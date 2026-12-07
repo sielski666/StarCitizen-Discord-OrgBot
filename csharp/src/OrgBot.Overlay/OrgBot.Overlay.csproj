@@ -26,7 +26,19 @@
   <ItemGroup>
     <EmbeddedResource Include="Platform\PortalTheme.css" LogicalName="OrgBot.Overlay.PortalTheme.css" />
     <EmbeddedResource Include="Platform\PortalTheme.js" LogicalName="OrgBot.Overlay.PortalTheme.js" />
+    <!-- WebView2's small loader DLL rides inside the exe: in a single-file build WebView2 can't find it on its own,
+         so WebView2Loader.cs unpacks it to a folder and points WebView2 at it. -->
+    <EmbeddedResource Include="$(NuGetPackageRoot)microsoft.web.webview2/1.0.4370.26/runtimes/$(WebView2LoaderRid)/native/WebView2Loader.dll"
+                      LogicalName="OrgBot.Overlay.WebView2Loader.dll" />
   </ItemGroup>
+
+  <PropertyGroup>
+    <WebView2LoaderRid>win-x64</WebView2LoaderRid>
+    <WebView2LoaderRid Condition="'$(RuntimeIdentifier)' == 'win-arm64'">win-arm64</WebView2LoaderRid>
+    <WebView2LoaderRid Condition="'$(RuntimeIdentifier)' == 'win-x86'">win-x86</WebView2LoaderRid>
+    <!-- WebView2's API reference (an .xml file) isn't needed next to the exe -->
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+  </PropertyGroup>
 
   <!-- WebView2 also brings WPF and WinForms wrappers. The overlay only uses its core (Platform/WebView2Host.cs). -->
   <Target Name="DropWebView2UiWrappers" BeforeTargets="ResolveAssemblyReferences">

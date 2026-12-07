@@ -167,6 +167,7 @@ public sealed partial class WebView2Host : NativeControlHost
         try
         {
             Directory.CreateDirectory(UserDataFolder);
+            WebView2Loader.EnsureReady();
             var options = new CoreWebView2EnvironmentOptions(SafeRendering ? "--disable-gpu --disable-gpu-compositing" : null);
             var environment = await CoreWebView2Environment.CreateAsync(null, UserDataFolder, options);
             Log($"WebView2 runtime {environment.BrowserVersionString}");
