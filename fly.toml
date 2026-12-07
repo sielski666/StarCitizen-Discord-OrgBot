@@ -8,7 +8,9 @@ primary_region = "iad"          # Ashburn (US): where the app's machine is. Its 
   dockerfile = "Dockerfile"
 
 [env]
-  ORGBOT_Discord__GuildId = "1428914033725018254"
+  # The bot's home server: only its members can sign in, and the Org Menu lives there.
+  # Testing: Integration Labs (493694093868662794). Going live: ArmorEx (513699739653373962).
+  ORGBOT_Discord__GuildId = "493694093868662794"
   ORGBOT_Auth__ClientId = "493717180584689665"
   # The same Redirect must be in the Discord Developer Portal (OAuth2 → Redirects).
   ORGBOT_Auth__RedirectUri = "https://starcitizen-discord-orgbot.fly.dev/auth/callback"
