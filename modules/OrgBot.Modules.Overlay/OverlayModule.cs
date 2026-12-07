@@ -81,7 +81,7 @@ public sealed class OverlayModule : IWebModule
             var messages = await pages.FlattenAsync();
             return Results.Ok(messages
                 .OrderBy(m => m.Timestamp)
-                .Select(m => OverlayMapping.ToDto(m, webhooks.IsOverlayWebhook(m.Author))));
+                .Select(m => OverlayMapping.ToDto(m, webhooks.IsOverlayWebhook(m.Author), webhooks.SenderOf(m))));
         });
 
         api.MapGet("/channels/{channelId}/members", async (ulong channelId, string? q, HttpContext http, ChannelAccess access, CancellationToken ct) =>

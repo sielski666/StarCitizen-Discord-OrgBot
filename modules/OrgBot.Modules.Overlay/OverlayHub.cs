@@ -125,7 +125,7 @@ public sealed class OverlayHub(
         if (message.Channel is SocketGuildChannel channel)
         {
             activity.Note(channel.Id, message.Timestamp);
-            var frame = new OverlayFrame("message.created", OverlayMapping.ToDto(message, webhooks.IsOverlayWebhook(message.Author)));
+            var frame = new OverlayFrame("message.created", OverlayMapping.ToDto(message, webhooks.IsOverlayWebhook(message.Author), webhooks.SenderOf(message)));
             Broadcast(userId => access.CanReadCached(userId, channel), frame);
         }
 
@@ -136,7 +136,7 @@ public sealed class OverlayHub(
     {
         if (channel is SocketGuildChannel guildChannel)
         {
-            var frame = new OverlayFrame("message.updated", OverlayMapping.ToDto(after, webhooks.IsOverlayWebhook(after.Author)));
+            var frame = new OverlayFrame("message.updated", OverlayMapping.ToDto(after, webhooks.IsOverlayWebhook(after.Author), webhooks.SenderOf(after)));
             Broadcast(userId => access.CanReadCached(userId, guildChannel), frame);
         }
 

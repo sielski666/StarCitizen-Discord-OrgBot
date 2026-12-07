@@ -17,6 +17,11 @@ public sealed partial class OverlayWebhooks(IOptionsMonitor<OverlayOptions> opti
     private readonly ConcurrentDictionary<ulong, byte> _webhookIds = new();
     private readonly ConcurrentDictionary<ulong, byte> _scannedChannels = new();
     private readonly SemaphoreSlim _createLock = new(1, 1);
+    private readonly SenderLog _senders = new();
+
+    /// <summary>The member who sent an overlay message (null for anything else, or one too old to remember).</summary>
+    public ulong? SenderOf(IMessage message) =>
+        IsOverlayWebhook(message.Author) ? _senders.SenderOf(message.Id, message.Channel.Id, message.Content) : null;
 
     /// <summary>True if a message author is one of our overlay webhooks.</summary>
     public bool IsOverlayWebhook(IUser author) =>
@@ -48,11 +53,22 @@ public sealed partial class OverlayWebhooks(IOptionsMonitor<OverlayOptions> opti
             content = Mentions.Link(content, guild.Users.Select(u => (u.Id, OverlayMapping.NameOf(u), u.Username)));
         }
 
-        return await client.SendMessageAsync(
-            text: content,
-            username: SafeUsername(OverlayMapping.NameOf(author)),
-            avatarUrl: author.GetDisplayAvatarUrl(size: 128),
-            allowedMentions: new AllowedMentions(AllowedMentionTypes.Users)); // never @everyone or role pings from the overlay
+        _senders.Expect(channel.Id, content, author.Id);
+        try
+        {
+            var id = await client.SendMessageAsync(
+                text: content,
+                username: SafeUsername(OverlayMapping.NameOf(author)),
+                avatarUrl: author.GetDisplayAvatarUrl(size: 128),
+                allowedMentions: new AllowedMentions(AllowedMentionTypes.Users)); // never @everyone or role pings from the overlay
+            _senders.Sent(channel.Id, content, id, author.Id);
+            return id;
+        }
+        catch
+        {
+            _senders.Failed(channel.Id, content);
+            throw;
+        }
     }
 
     private async Task<DiscordWebhookClient> GetClientAsync(ITextChannel channel)

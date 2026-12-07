@@ -48,10 +48,11 @@ internal static class OverlayMapping
     public static string NameOf(IUser user) =>
         (user as IGuildUser)?.DisplayName ?? user.GlobalName ?? user.Username;
 
-    public static OverlayMessage ToDto(IMessage message, bool viaOverlay) => new(
+    /// <param name="sender">For an overlay message: the member who sent it (Discord only knows the webhook).</param>
+    public static OverlayMessage ToDto(IMessage message, bool viaOverlay, ulong? sender = null) => new(
         message.Id.ToString(),
         message.Channel.Id.ToString(),
-        message.Author.Id.ToString(),
+        (sender ?? message.Author.Id).ToString(),
         NameOf(message.Author),
         message.Author.GetDisplayAvatarUrl(size: 64),
         message.CleanContent.Replace("\u200b", ""), // Discord.Net puts zero-width spaces in @everyone/@here
