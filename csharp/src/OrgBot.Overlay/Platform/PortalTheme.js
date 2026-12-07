@@ -253,7 +253,12 @@ if (!T) {
         set(el, 'box-shadow', 'none');
       } else if (action) {
         var kind = siteKind(siteBackground(el)), text = (el.textContent || '').trim().length > 0;
-        if (kind === 'none') {
+        if (kind === 'none' && text && el.matches(IN_TABLE)) {
+          // A price or buy button drawn as bare text in a table row: the same soft outlined button as the rest.
+          set(el, 'background', SOFT_LOOK.blue[0]);
+          set(el, 'color', SOFT_LOOK.blue[1]);
+          set(el, 'border', SOFT_LOOK.blue[2]);
+        } else if (kind === 'none') {
           // A button the site draws without a background (a link-style or icon button) stays that way.
           set(el, 'background', 'transparent');
           set(el, 'color', text ? ACCENT : DIM);
@@ -275,6 +280,9 @@ if (!T) {
         set(el, 'border', TINT_LINE);
         set(el, 'box-shadow', 'none');
         set(el, 'color', TEXT);
+      } else if (!button && bg && bg.a > 0.05 && bg.a <= 0.35 && !picture && hsl(bg).s > 0.3 &&
+                 (ROW.test(el.tagName) || el.matches(ROW_ROLE))) {
+        soften(el, bg, set);                                              // rows tinted with see-through colour
       } else if (!button && bg && bg.a > 0.35 && !picture) {
         var L = lum(bg), H = hsl(bg);
         if (H.s > 0.3 && L > 0.03 && (ROW.test(el.tagName) || el.matches(ROW_ROLE))) {
