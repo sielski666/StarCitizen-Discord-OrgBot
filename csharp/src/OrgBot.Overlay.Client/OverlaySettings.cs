@@ -52,6 +52,9 @@ public sealed class OverlaySettings
 
     public bool PortalMaximized { get; set; }
 
+    /// <summary>Show the portal in the overlay's look (◐ in the portal window). Off shows the site's own design.</summary>
+    public bool PortalTheme { get; set; } = true;
+
     /// <summary>How much of the screen the portal window covers the first time it opens.</summary>
     public const double PortalScreenShare = 0.85;
 

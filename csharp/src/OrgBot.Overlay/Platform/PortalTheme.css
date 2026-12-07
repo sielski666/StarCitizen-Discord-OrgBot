@@ -1,0 +1,169 @@
+/*
+  The overlay's comms-device theme, laid over the members portal inside the portal window only.
+  The real website is untouched. Applied to the portal's own site, never to Discord's login pages.
+  Toggle it with the ◐ button in the portal window's title bar.
+*/
+:root {
+  --ob-bezel: #1d2127;
+  --ob-screen: #0c1015;
+  --ob-surface: rgba(255, 255, 255, 0.04);
+  --ob-surface-hi: rgba(255, 255, 255, 0.07);
+  --ob-line: rgba(255, 255, 255, 0.09);
+  --ob-line-hi: rgba(255, 255, 255, 0.16);
+  --ob-text: #eceef2;
+  --ob-dim: #8e95a3;
+  --ob-accent: #5ccad6;
+  --ob-accent-1: #4fc3d1;
+  --ob-accent-2: #3a9fb5;
+  --ob-accent-soft: rgba(79, 195, 209, 0.13);
+  --ob-amber: #ffb547;
+  --ob-sans: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --ob-mono: "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+  color-scheme: dark;
+}
+
+html, body {
+  background: linear-gradient(180deg, #0d1217 0%, #0a0d11 100%) fixed !important;
+  color: var(--ob-text) !important;
+  font-family: var(--ob-sans) !important;
+}
+
+body { font-size: 15px; }
+
+::selection { background: rgba(79, 195, 209, 0.35); }
+
+/* Faint corner brackets on the "screen", like the overlay */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 10px;
+  pointer-events: none;
+  z-index: 2147483000;
+  background:
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) top left / 12px 1.5px no-repeat,
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) top left / 1.5px 12px no-repeat,
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) top right / 12px 1.5px no-repeat,
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) top right / 1.5px 12px no-repeat,
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) bottom left / 12px 1.5px no-repeat,
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) bottom left / 1.5px 12px no-repeat,
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) bottom right / 12px 1.5px no-repeat,
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) bottom right / 1.5px 12px no-repeat;
+  opacity: 0.45;
+}
+
+/* ---- header and footer: the device bezel ---- */
+header, .wp-site-blocks > header {
+  background: linear-gradient(180deg, #272c33 0%, #1b1f25 100%) !important;
+  border-bottom: 1px solid var(--ob-line-hi) !important;
+}
+footer, .wp-site-blocks > footer {
+  background: var(--ob-bezel) !important;
+  border-top: 1px solid var(--ob-line) !important;
+  color: var(--ob-dim) !important;
+}
+nav a, .wp-block-navigation a, .wp-block-navigation-item__content {
+  font-family: var(--ob-mono) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase;
+  font-size: 12.5px !important;
+  color: var(--ob-text) !important;
+}
+nav a:hover, .wp-block-navigation a:hover { color: var(--ob-accent) !important; }
+.wp-block-navigation__submenu-container, .wp-block-navigation__responsive-container.is-menu-open {
+  background: var(--ob-bezel) !important;
+  border: 1px solid var(--ob-line-hi) !important;
+  border-radius: 10px !important;
+}
+
+/* ---- text ---- */
+h1, h2, h3 {
+  font-family: var(--ob-sans) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+h4, h5, h6, th, legend, .has-small-font-size, label {
+  font-family: var(--ob-mono) !important;
+  letter-spacing: 0.08em !important;
+  color: #7fa9b1 !important;
+}
+h4, h5, h6, th, legend { text-transform: uppercase; font-size: 12px !important; }
+p, li, td, dd, dt, span, div { color: inherit; }
+small, .description, figcaption, time { color: var(--ob-dim) !important; }
+a { color: var(--ob-accent) !important; text-decoration-color: rgba(92, 202, 214, 0.35) !important; }
+a:hover { color: #8fe2ea !important; }
+hr { border-color: var(--ob-line) !important; }
+code, pre, kbd { font-family: var(--ob-mono) !important; background: rgba(0, 0, 0, 0.35) !important; border-radius: 6px; }
+
+/* ---- the site's flat black areas become the dark "screen" ---- */
+html body main, html body #wp--skip-link--target, html body .wp-site-blocks, html body .has-black-background-color,
+html body .has-base-background-color, html body [class*="aex-"][class*="page"]:not([class*="__"]) {
+  background-color: transparent !important;
+}
+/* Text columns over the site's pictures keep a solid backing so they stay readable */
+html body [class*="aex-"][class*="column"], html body [class*="aex-"][class*="form"] {
+  background-color: rgba(12, 16, 21, 0.94) !important;
+  border-radius: 10px;
+}
+
+/* ---- surfaces: soft rounded cards ---- */
+main .wp-block-group.has-background, main [class*="card"], main [class*="panel"], main [class*="box"],
+main [class*="tile"], main [class*="widget"], main fieldset, main details, main blockquote {
+  background-color: var(--ob-surface) !important; /* colour only: keeps the site's pictures */
+  border: 1px solid var(--ob-line) !important;
+  border-radius: 10px !important;
+  color: var(--ob-text) !important;
+}
+main [class*="card"]:hover, main [class*="tile"]:hover { border-color: var(--ob-line-hi) !important; }
+
+/* ---- buttons ---- */
+button, .wp-element-button, .wp-block-button__link, input[type="submit"], input[type="button"], .button, [role="button"] {
+  background: linear-gradient(135deg, var(--ob-accent-1), var(--ob-accent-2)) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  font-family: var(--ob-sans) !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  transition: filter 0.15s ease;
+}
+button:hover, .wp-element-button:hover, .wp-block-button__link:hover, input[type="submit"]:hover, .button:hover {
+  filter: brightness(1.15);
+}
+button:disabled, input:disabled { filter: grayscale(1) brightness(0.6); }
+/* Small "secondary" buttons that sites mark as such stay quiet */
+.is-style-outline .wp-block-button__link, button.secondary, .button-secondary {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--ob-text) !important;
+}
+
+/* ---- inputs ---- */
+input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select, textarea {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--ob-text) !important;
+  border: 1px solid var(--ob-line) !important;
+  border-radius: 8px !important;
+  font-family: var(--ob-sans) !important;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none !important;
+  border-color: var(--ob-accent) !important;
+  box-shadow: 0 0 0 3px rgba(79, 195, 209, 0.18) !important;
+}
+input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--ob-accent-1); }
+option { background: var(--ob-bezel); color: var(--ob-text); }
+
+/* ---- tables ---- */
+table { border-collapse: separate !important; border-spacing: 0 !important; border: 1px solid var(--ob-line) !important;
+        border-radius: 10px; overflow: hidden; background: var(--ob-surface) !important; }
+th { background: rgba(255, 255, 255, 0.05) !important; border-color: var(--ob-line) !important; }
+td { border-color: var(--ob-line) !important; }
+tr:hover td { background: rgba(255, 255, 255, 0.03) !important; }
+
+/* ---- scrollbars ---- */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(92, 202, 214, 0.45); }

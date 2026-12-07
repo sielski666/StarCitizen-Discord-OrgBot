@@ -19,6 +19,8 @@ public sealed partial class WebView2Host : NativeControlHost
     private CoreWebView2Controller? _controller;
     private IntPtr _child;
     private System.Drawing.Rectangle _lastBounds;
+    private bool _themed;
+    private string? _themeScriptId;
 
     public Uri? Source
     {
@@ -47,6 +49,23 @@ public sealed partial class WebView2Host : NativeControlHost
         if (CanGoBack)
         {
             _controller!.CoreWebView2.GoBack();
+        }
+    }
+
+    /// <summary>
+    /// Shows the site in the overlay's look (see <see cref="PortalThemeScript"/>). Can be switched while a page is
+    /// open; it also applies to every page loaded after.
+    /// </summary>
+    public bool Themed
+    {
+        get => _themed;
+        set
+        {
+            if (_themed != value)
+            {
+                _themed = value;
+                _ = ApplyThemeAsync();
+            }
         }
     }
 
@@ -129,6 +148,7 @@ public sealed partial class WebView2Host : NativeControlHost
 
             LayoutUpdated += (_, _) => FitToWindow();
             FitToWindow();
+            await ApplyThemeAsync();
             GoHome();
         }
         catch (WebView2RuntimeNotFoundException)
@@ -139,6 +159,38 @@ public sealed partial class WebView2Host : NativeControlHost
         catch (Exception e) when (e is COMException or InvalidOperationException or UnauthorizedAccessException or IOException)
         {
             Failed?.Invoke($"The portal view couldn't start ({e.Message}). You can open the portal in your browser instead.");
+        }
+    }
+
+    private async Task ApplyThemeAsync()
+    {
+        if (_controller?.CoreWebView2 is not { } web || Source is not { } home)
+        {
+            return; // applied when WebView2 has started
+        }
+
+        try
+        {
+            if (_themeScriptId is { } old)
+            {
+                web.RemoveScriptToExecuteOnDocumentCreated(old);
+                _themeScriptId = null;
+            }
+
+            if (_themed)
+            {
+                var script = PortalThemeScript.Apply(home.Host);
+                _themeScriptId = await web.AddScriptToExecuteOnDocumentCreatedAsync(script);
+                await web.ExecuteScriptAsync(script);
+            }
+            else
+            {
+                await web.ExecuteScriptAsync(PortalThemeScript.Remove);
+            }
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+            // The window is closing; nothing to restyle.
         }
     }
 

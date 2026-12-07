@@ -32,6 +32,7 @@
             <Button Classes="icon" Name="BackButton" Content="◀" ToolTip.Tip="Back" />
             <Button Classes="icon" Name="HomeButton" Content="⌂" ToolTip.Tip="Back to the portal's front page" />
             <Button Classes="icon" Name="ReloadButton" Content="⟳" ToolTip.Tip="Reload" />
+            <Button Classes="icon" Name="ThemeButton" Content="◐" ToolTip.Tip="Switch between the overlay's look and the website's own design" />
             <Button Classes="icon" Name="BrowserButton" Content="↗" ToolTip.Tip="Open this page in your browser" />
             <Button Classes="icon" Name="MaximiseButton" Content="▢" ToolTip.Tip="Fill the screen (or double-click the title bar)" />
             <Button Classes="icon close" Name="CloseButton" Content="✕" ToolTip.Tip="Close the portal" />

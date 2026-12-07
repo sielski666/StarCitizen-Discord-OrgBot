@@ -2,6 +2,7 @@ using Discord;
 using OrgBot.Abstractions.Settings;
 using OrgBot.Modules.Portal;
 using OrgBot.Overlay.Client;
+using OrgBot.Overlay.Platform;
 using OrgBot.Overlay.ViewModels;
 
 namespace OrgBot.Tests;
@@ -180,4 +181,43 @@ public sealed class PortalTests
         Assert.Equal(MainViewModel.SignInTab, vm.Tab);
         vm.OpenPortalCommand.Execute(null); // does nothing, doesn't throw
     }
+
+    [Fact]
+    public void Portal_theme_is_on_by_default_and_remembered()
+    {
+        Assert.True(new OverlaySettings().PortalTheme);
+        var path = Path.Combine(Path.GetTempPath(), $"overlay-{Guid.NewGuid():N}.json");
+        try
+        {
+            new OverlaySettings { PortalTheme = false }.Save(path);
+            Assert.False(OverlaySettings.Load(path).PortalTheme);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Portal_theme_stylesheet_is_built_into_the_overlay()
+    {
+        Assert.Contains("--ob-accent", PortalThemeScript.Stylesheet);
+        Assert.Contains("#5ccad6", PortalThemeScript.Stylesheet);
+    }
+
+    [Fact]
+    public void Portal_theme_only_applies_to_the_portal_site()
+    {
+        var script = PortalThemeScript.Apply("www.ArmorEx.org");
+        Assert.Contains("if (h !== \"armorex.org\") return;", script);
+        Assert.Contains(PortalThemeScript.StyleId, script);
+        Assert.Contains(PortalThemeScript.StyleId, PortalThemeScript.Remove);
+    }
+
+    [Theory]
+    [InlineData("armorex.org", "armorex.org")]
+    [InlineData("WWW.armorex.org", "armorex.org")]
+    [InlineData("members.armorex.org", "members.armorex.org")]
+    public void Portal_theme_matches_the_site_with_or_without_www(string host, string expected) =>
+        Assert.Equal(expected, PortalThemeScript.BareHost(host));
 }

@@ -251,6 +251,10 @@ the top. Run the game in **Borderless** mode, or the game draws over it.
   site, which is remembered next time. It uses Microsoft Edge WebView2, which is built into Windows 10 and 11, and
   **Open in my browser** is always there as a fallback. Change `PortalName` and `PortalUrl` in `settings.json` for
   another site (https only), or empty `PortalUrl` to hide the tab. The portal window hides with F9 and auto-hide.
+  The site is shown **in the overlay's look** (dark screen, teal accents, monospaced headings, rounded cards and buttons,
+  from `Platform/PortalTheme.css`). Only inside the portal window and only on the portal's own site: Discord's login
+  pages and the real website are untouched. **◐** in the portal's title bar switches to the website's own design and
+  back (remembered as `PortalTheme` in `settings.json`).
 - **F10** switches between *click-through* (the mouse goes to the game) and *interactive* (use the overlay). Drag the
   header to move it, the corner to resize it, and **GLASS − / +** to make it more or less see-through.
 - **F9** hides or shows the whole overlay.

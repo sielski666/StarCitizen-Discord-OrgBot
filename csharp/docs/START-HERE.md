@@ -88,7 +88,8 @@ The bot starts with a fresh database, so set it up once:
 - [ ] **F9**: hide ↔ show.
 - [ ] Alt-tab out of the game: the overlay hides. Back in: it returns.
 - [ ] **Portal** tab → **Open the portal** → **Login with Discord** on the site. The ArmorEx Members Portal loads in its
-      own window. Close it and open it again: you should still be logged in. Press F9: it hides with the overlay.
+      own window, in the overlay's colours. **◐** switches to the website's own design and back. Close it and open it
+      again: you should still be logged in. Press F9: it hides with the overlay.
 - [ ] Ask one other member to sign in with the same address.
 
 Write down anything that doesn't work, with what you pressed and what you saw (a screenshot of the bot window helps).

@@ -23,6 +23,10 @@
     <ProjectReference Include="..\OrgBot.Overlay.Client\OrgBot.Overlay.Client.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Platform\PortalTheme.css" LogicalName="OrgBot.Overlay.PortalTheme.css" />
+  </ItemGroup>
+
   <!-- WebView2 also brings WPF and WinForms wrappers. The overlay only uses its core (Platform/WebView2Host.cs). -->
   <Target Name="DropWebView2UiWrappers" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>
