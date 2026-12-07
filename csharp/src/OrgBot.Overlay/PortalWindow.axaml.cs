@@ -115,6 +115,33 @@ public sealed partial class PortalWindow : Window
         MaximiseButton.Content = WindowState == WindowState.Maximized ? "❐" : "▢";
     }
 
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        ApplyCorners();
+        SizeChanged += (_, _) => ApplyCorners();
+        PropertyChanged += (_, change) =>
+        {
+            if (change.Property == WindowStateProperty)
+            {
+                ApplyCorners();
+            }
+        };
+    }
+
+    /// <summary>Rounded corners like the org comms box (square while it fills the screen).</summary>
+    private void ApplyCorners()
+    {
+        var maximised = WindowState == WindowState.Maximized;
+        Frame.CornerRadius = new CornerRadius(maximised ? 0 : 8);
+        if (TryGetPlatformHandle()?.Handle is { } handle)
+        {
+            var scaling = RenderScaling;
+            WindowsOverlay.RoundCorners(handle, (int)Math.Round(Bounds.Width * scaling), (int)Math.Round(Bounds.Height * scaling),
+                maximised, scaling);
+        }
+    }
+
     /// <summary>
     /// Shows what went wrong in place of the page (null puts the page back). The page view is a separate native
     /// window that would cover anything drawn here, so it is hidden while the message shows.

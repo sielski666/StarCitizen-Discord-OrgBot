@@ -13,7 +13,7 @@
     A normal, solid window (not see-through like the overlay): Windows can't draw a web page inside a
     transparent, click-through window. It sits on top of the game and hides with the overlay (F9 / auto-hide).
   -->
-  <Border BorderBrush="#2EFFFFFF" BorderThickness="1" Background="{StaticResource HudBg}">
+  <Border Name="Frame" BorderBrush="#2EFFFFFF" BorderThickness="1" CornerRadius="8" ClipToBounds="True" Background="{StaticResource HudBg}">
     <Grid RowDefinitions="Auto,*,Auto">
 
       <!-- Header: drag to move -->
