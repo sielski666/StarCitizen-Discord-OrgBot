@@ -55,6 +55,9 @@ public sealed class OverlaySettings
     /// <summary>Show the portal in the overlay's look (◐ in the portal window). Off shows the site's own design.</summary>
     public bool PortalTheme { get; set; } = true;
 
+    /// <summary>Draw the portal without the graphics card (⚠ in the portal window), for PCs that show only black or white.</summary>
+    public bool PortalSafeRendering { get; set; }
+
     /// <summary>How much of the screen the portal window covers the first time it opens.</summary>
     public const double PortalScreenShare = 0.85;
 

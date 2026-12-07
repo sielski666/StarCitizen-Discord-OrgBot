@@ -186,11 +186,14 @@ public sealed class PortalTests
     public void Portal_theme_is_on_by_default_and_remembered()
     {
         Assert.True(new OverlaySettings().PortalTheme);
+        Assert.False(new OverlaySettings().PortalSafeRendering); // the graphics card is used unless a member switches it off
         var path = Path.Combine(Path.GetTempPath(), $"overlay-{Guid.NewGuid():N}.json");
         try
         {
-            new OverlaySettings { PortalTheme = false }.Save(path);
-            Assert.False(OverlaySettings.Load(path).PortalTheme);
+            new OverlaySettings { PortalTheme = false, PortalSafeRendering = true }.Save(path);
+            var loaded = OverlaySettings.Load(path);
+            Assert.False(loaded.PortalTheme);
+            Assert.True(loaded.PortalSafeRendering);
         }
         finally
         {

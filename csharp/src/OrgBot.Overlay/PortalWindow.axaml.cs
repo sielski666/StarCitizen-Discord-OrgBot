@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using OrgBot.Overlay.Client;
+using OrgBot.Overlay.Platform;
 
 namespace OrgBot.Overlay;
 
@@ -25,6 +26,7 @@ public sealed partial class PortalWindow : Window
         PortalTitle.Text = settings.PortalName.ToUpperInvariant();
         Title = settings.PortalName;
         PortalAddress.Text = settings.PortalAddress?.Host ?? "";
+        Web.SafeRendering = settings.PortalSafeRendering;
         Web.Themed = settings.PortalTheme;
         Web.Source = settings.PortalAddress;
         ShowThemeState();
@@ -55,6 +57,14 @@ public sealed partial class PortalWindow : Window
         };
         BrowserButton.Click += (_, _) => OpenInBrowser();
         FailedBrowserButton.Click += (_, _) => OpenInBrowser();
+        RetryButton.Click += (_, _) =>
+        {
+            ShowProblem(null);
+            Web.Reload();
+        };
+        SafeModeButton.Click += (_, _) => SwitchSafeMode();
+        SafeModeToggle.Click += (_, _) => SwitchSafeMode();
+        LogText.Text = $"Details for whoever helps you: {WebView2Host.LogFile}";
         CloseButton.Click += (_, _) => Close();
         MaximiseButton.Click += (_, _) => ToggleMaximised();
         Header.DoubleTapped += (_, _) => ToggleMaximised();
@@ -64,12 +74,9 @@ public sealed partial class PortalWindow : Window
             PortalAddress.Text = Web.CurrentAddress?.Host ?? "";
             BackButton.IsEnabled = Web.CanGoBack;
         };
-        Web.Failed += message =>
-        {
-            Web.IsVisible = false;
-            FailedText.Text = message;
-            FailedPanel.IsVisible = true;
-        };
+        Web.Failed += message => ShowProblem(message, canRetry: false);
+        Web.LoadProblem += message => ShowProblem(message);
+        ShowSafeModeState();
         BackButton.IsEnabled = false;
     }
 
@@ -106,6 +113,39 @@ public sealed partial class PortalWindow : Window
         }
 
         MaximiseButton.Content = WindowState == WindowState.Maximized ? "❐" : "▢";
+    }
+
+    /// <summary>
+    /// Shows what went wrong in place of the page (null puts the page back). The page view is a separate native
+    /// window that would cover anything drawn here, so it is hidden while the message shows.
+    /// </summary>
+    private void ShowProblem(string? message, bool canRetry = true)
+    {
+        Web.IsVisible = message is null;
+        FailedPanel.IsVisible = message is not null;
+        FailedText.Text = message ?? "";
+        RetryButton.IsVisible = canRetry;
+        SafeModeButton.Content = _settings.PortalSafeRendering ? "Turn safe mode off" : "Use safe mode";
+    }
+
+    /// <summary>Safe mode starts with the next portal window, so it closes this one and opens a fresh one.</summary>
+    private void SwitchSafeMode()
+    {
+        _settings.PortalSafeRendering = !_settings.PortalSafeRendering;
+        WebView2Host.Log($"Safe mode switched {(_settings.PortalSafeRendering ? "on" : "off")}");
+        ReopenRequested = true;
+        Close();
+    }
+
+    /// <summary>Closed to start again with new settings (safe mode): the overlay opens a new portal window.</summary>
+    public bool ReopenRequested { get; private set; }
+
+    private void ShowSafeModeState()
+    {
+        SafeModeToggle.Opacity = _settings.PortalSafeRendering ? 1 : 0.55;
+        ToolTip.SetTip(SafeModeToggle, _settings.PortalSafeRendering
+            ? "Safe mode is on (no graphics card). Click to turn it off"
+            : "Black or white page? Click for safe mode (draws without the graphics card)");
     }
 
     private void ShowThemeState()

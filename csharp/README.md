@@ -257,7 +257,9 @@ the top. Run the game in **Borderless** mode, or the game draws over it.
   settings). `Platform/PortalTheme.js` then recolours anything the site's scripts colour in, including pages that load
   after you log in: white and grey panels go dark, blue and purple go teal, dark text goes light. Only inside the portal
   window and only on the portal's own site: Discord's login pages and the real website are untouched. **◐** in the portal's title bar switches to the website's own design and
-  back (remembered as `PortalTheme` in `settings.json`).
+  back (remembered as `PortalTheme` in `settings.json`). If the page stays black or white, **⚠** switches to safe
+  mode (WebView2 without the graphics card, `PortalSafeRendering`) and reopens the portal. Problems show in the window
+  with **Try again** and **Open in my browser**, and are logged to `%LOCALAPPDATA%\OrgBotOverlay\portal.log`.
 - **F10** switches between *click-through* (the mouse goes to the game) and *interactive* (use the overlay). Drag the
   header to move it, the corner to resize it, and **GLASS − / +** to make it more or less see-through.
 - **F9** hides or shows the whole overlay.

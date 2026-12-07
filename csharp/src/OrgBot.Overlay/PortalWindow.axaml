@@ -32,6 +32,7 @@
             <Button Classes="icon" Name="BackButton" Content="◀" ToolTip.Tip="Back" />
             <Button Classes="icon" Name="HomeButton" Content="⌂" ToolTip.Tip="Back to the portal's front page" />
             <Button Classes="icon" Name="ReloadButton" Content="⟳" ToolTip.Tip="Reload" />
+            <Button Classes="icon" Name="SafeModeToggle" Content="⚠" ToolTip.Tip="Black or white page? Switch safe mode (draws without the graphics card)" />
             <Button Classes="icon" Name="ThemeButton" Content="◐" ToolTip.Tip="Switch between the overlay's look and the website's own design" />
             <Button Classes="icon" Name="BrowserButton" Content="↗" ToolTip.Tip="Open this page in your browser" />
             <Button Classes="icon" Name="MaximiseButton" Content="▢" ToolTip.Tip="Fill the screen (or double-click the title bar)" />
@@ -42,10 +43,17 @@
 
       <Panel Grid.Row="1" Margin="6,0,6,0">
         <platform:WebView2Host Name="Web" />
-        <StackPanel Name="FailedPanel" IsVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Spacing="12">
+        <StackPanel Name="FailedPanel" IsVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460" Spacing="12">
           <TextBlock Classes="kicker" Text="PORTAL OFFLINE" />
-          <TextBlock Name="FailedText" Classes="dim" TextWrapping="Wrap" />
-          <Button Classes="primary" Name="FailedBrowserButton" Content="Open in my browser" HorizontalAlignment="Left" />
+          <TextBlock Name="FailedText" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Name="RetryButton" Content="Try again" />
+            <Button Name="FailedBrowserButton" Content="Open in my browser" />
+          </StackPanel>
+          <TextBlock Name="SafeModeText" Classes="dim" FontSize="12" TextWrapping="Wrap"
+                     Text="Only a black or white area? Safe mode draws the portal without the graphics card." />
+          <Button Name="SafeModeButton" Content="Use safe mode" HorizontalAlignment="Left" />
+          <SelectableTextBlock Name="LogText" Classes="dim" FontSize="10.5" TextWrapping="Wrap" />
         </StackPanel>
       </Panel>
 

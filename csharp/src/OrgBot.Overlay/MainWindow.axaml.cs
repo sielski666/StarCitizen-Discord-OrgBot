@@ -81,11 +81,16 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        _portal = new PortalWindow(_settings, this);
-        _portal.Closed += (_, _) =>
+        var portal = _portal = new PortalWindow(_settings, this);
+        portal.Closed += (_, _) =>
         {
             _portal = null;
             SaveSettings();
+            if (portal.ReopenRequested)
+            {
+                // Safe mode was switched. Give the old page view a moment to shut down, then open a fresh one.
+                Avalonia.Threading.DispatcherTimer.RunOnce(ShowPortal, TimeSpan.FromSeconds(2));
+            }
         };
         _portal.Show();
     }

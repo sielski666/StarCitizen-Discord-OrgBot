@@ -15,6 +15,11 @@ About 20–30 minutes. Tick each box as you go. More detail on any step: [HOSTIN
 - [ ] Unzip the bot to `C:\OrgBot`.
 - [ ] Unzip the overlay anywhere, for example `C:\OrgBotOverlay`.
 
+> **Just testing on your own PC?** You can skip the tunnel (steps 2 and the tunnel parts of 3–4): use
+> `http://localhost:5080` as the address everywhere below, so the Redirect and `RedirectUri` are
+> `http://localhost:5080/auth/callback`, and type `http://localhost:5080` into the overlay's **Bot address**. Only your
+> own PC can sign in that way; other members need the tunnel address.
+
 ## 2. Start the tunnel (window 1)
 
 - [ ] Double-click `C:\OrgBot\start-tunnel.bat` (SmartScreen: **More info** → **Run anyway**).
@@ -91,6 +96,10 @@ The bot starts with a fresh database, so set it up once:
       own window, in the overlay's colours. **◐** switches to the website's own design and back. Close it and open it
       again: you should still be logged in. Press F9: it hides with the overlay.
 - [ ] Ask one other member to sign in with the same address.
+
+**If the portal window stays black or white:** click **⚠** in its title bar (safe mode, which draws without the
+graphics card); the portal reopens. If it still doesn't load, it shows what went wrong, and
+`%LOCALAPPDATA%\OrgBotOverlay\portal.log` has the details: send that file.
 
 Write down anything that doesn't work, with what you pressed and what you saw (a screenshot of the bot window helps).
 
