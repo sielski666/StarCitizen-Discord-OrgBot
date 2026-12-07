@@ -24,6 +24,7 @@ public sealed class OverlayHub(
     OrgBot.Abstractions.Discord.IOrgGuild orgGuild,
     ChannelAccess access,
     OverlayWebhooks webhooks,
+    ChannelActivity activity,
     ILogger<OverlayHub> logger)
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -121,6 +122,7 @@ public sealed class OverlayHub(
     {
         if (message.Channel is SocketGuildChannel channel)
         {
+            activity.Note(channel.Id, message.Timestamp);
             var frame = new OverlayFrame("message.created", OverlayMapping.ToDto(message, webhooks.IsOverlayWebhook(message.Author)));
             Broadcast(userId => access.CanReadCached(userId, channel), frame);
         }

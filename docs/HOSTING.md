@@ -232,7 +232,7 @@ address changes.
 The bot works out its server by itself, so moving needs no settings:
 
 1. Invite the bot to the new server with this link (you need **Manage Server** there):
-   <https://discord.com/oauth2/authorize?client_id=493717180584689665&scope=bot%20applications.commands&permissions=318633004112>
+   <https://discord.com/oauth2/authorize?client_id=493717180584689665&scope=bot%20applications.commands&permissions=318650829904>
    If Discord says the bot can't be added, check on the Developer Portal's **Bot** page that **Requires OAuth2 Code
    Grant** is off, and that you're signed in as the app's owner if **Public Bot** is off.
 2. It moves over straight away: slash commands appear there and disappear from the old one, and only members of the

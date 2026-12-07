@@ -4,7 +4,8 @@ namespace OrgBot.Modules.Overlay;
 
 // JSON shapes sent to the overlay app. Discord ids are strings so JavaScript doesn't round them.
 
-public sealed record OverlayChannel(string Id, string Name, string? Category, int Position, bool CanSend, string? Topic);
+public sealed record OverlayChannel(string Id, string Name, string? Category, int Position, bool CanSend, string? Topic,
+    DateTimeOffset? LastActivity = null);
 
 public sealed record OverlayMessage(
     string Id,
@@ -21,7 +22,13 @@ public sealed record OverlayMessage(
 
 public sealed record OverlayEmbed(string? Title, string? Description, string? Color);
 
-public sealed record OverlayVoiceChannel(string Id, string Name, IReadOnlyList<OverlayVoiceMember> Members);
+/// <param name="CanJoin">The member may connect to it.</param>
+/// <param name="JoinUrl">Opens the channel in the member's Discord app (discord://).</param>
+public sealed record OverlayVoiceChannel(string Id, string Name, IReadOnlyList<OverlayVoiceMember> Members,
+    bool CanJoin = false, string? JoinUrl = null);
+
+/// <summary>Result of Join: moved straight there, or open <c>Url</c> in Discord to connect.</summary>
+public sealed record JoinVoiceResult(bool Moved, string Url, string? Note = null);
 
 public sealed record OverlayVoiceMember(string Id, string Name, string AvatarUrl, bool Muted, bool Deafened);
 

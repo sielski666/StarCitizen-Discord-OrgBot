@@ -18,6 +18,7 @@ namespace OrgBot.Modules.Overlay;
 /// GET  /overlay/api/channels/{id}/messages       recent history (?before=messageId for older)
 /// POST /overlay/api/channels/{id}/messages       { "content": "..." }  posted under their name via webhook
 /// GET  /overlay/api/voice                        voice channels and who is in them
+/// POST /overlay/api/voice/{id}/join              moves them there if they're already in voice, else gives the discord:// link
 /// GET  /overlay/ws?access_token=...              live updates (WebSocket)
 /// </code>
 /// Who is <em>speaking</em> isn't visible to bots; the overlay app reads that from the member's own Discord client (local RPC).
@@ -31,6 +32,7 @@ public sealed class OverlayModule : IWebModule
     {
         services.Configure<OverlayOptions>(context.Configuration);
         services.AddSingleton<ChannelAccess>();
+        services.AddSingleton<ChannelActivity>();
         services.AddSingleton<OverlayWebhooks>();
         services.AddSingleton<OverlayHub>();
         services.AddSingleton<OrgBot.Abstractions.Ui.IAddonHealth, OverlayHealth>();
@@ -45,14 +47,20 @@ public sealed class OverlayModule : IWebModule
     public Task StopAsync(IServiceProvider services, CancellationToken cancellationToken) =>
         services.GetRequiredService<OverlayHub>().DetachAsync();
 
+    /// <summary>Opens the channel in the Discord app; for a voice channel that's where you click to connect.</summary>
+    public static string JoinUrl(ulong guildId, ulong channelId) => $"discord://-/channels/{guildId}/{channelId}";
+
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         var api = endpoints.MapGroup("/overlay/api").RequireAuthorization(OrgPolicies.Member).WithTags("overlay");
 
-        api.MapGet("/channels", async (HttpContext http, ChannelAccess access, CancellationToken ct) =>
-            (await access.VisibleChannelsAsync(http.User.GetDiscordUserId(), ct))
-                .Select(x => new OverlayChannel(x.Channel.Id.ToString(), x.Channel.Name, x.Channel.Category?.Name,
-                    x.Channel.Position, x.CanSend, x.Channel.Topic)));
+        api.MapGet("/channels", async (HttpContext http, ChannelAccess access, ChannelActivity activity, CancellationToken ct) =>
+        {
+            var visible = await access.VisibleChannelsAsync(http.User.GetDiscordUserId(), ct);
+            var last = await Task.WhenAll(visible.Select(x => activity.LastAsync(x.Channel, ct)));
+            return visible.Select((x, i) => new OverlayChannel(x.Channel.Id.ToString(), x.Channel.Name, x.Channel.Category?.Name,
+                x.Channel.Position, x.CanSend, x.Channel.Topic, last[i]));
+        });
 
         api.MapGet("/channels/{channelId}/messages", async (
             ulong channelId, ulong? before, HttpContext http, ChannelAccess access, OverlayWebhooks webhooks,
@@ -110,7 +118,45 @@ public sealed class OverlayModule : IWebModule
                 .Where(c => member.GetPermissions(c).ViewChannel)
                 .OrderBy(c => c.Category?.Position ?? -1).ThenBy(c => c.Position)
                 .Select(c => new OverlayVoiceChannel(c.Id.ToString(), c.Name,
-                    c.ConnectedUsers.Select(OverlayMapping.ToDto).ToList())));
+                    c.ConnectedUsers.Select(OverlayMapping.ToDto).ToList(),
+                    member.GetPermissions(c).Connect, JoinUrl(guild.Id, c.Id))));
+        });
+
+        api.MapPost("/voice/{channelId}/join", async (ulong channelId, HttpContext http, IOrgGuild orgGuild, CancellationToken ct) =>
+        {
+            if (orgGuild.Guild is not { } guild || guild.GetVoiceChannel(channelId) is not { } channel ||
+                await orgGuild.GetMemberAsync(http.User.GetDiscordUserId(), ct) is not { } member ||
+                !member.GetPermissions(channel).ViewChannel)
+            {
+                return Results.NotFound();
+            }
+
+            if (!member.GetPermissions(channel).Connect)
+            {
+                return Results.Forbid();
+            }
+
+            var url = JoinUrl(guild.Id, channel.Id);
+            if (guild.GetUser(member.Id)?.VoiceChannel is not { } current)
+            {
+                return Results.Ok(new JoinVoiceResult(false, url)); // not in voice: Discord itself has to connect them
+            }
+
+            if (current.Id == channel.Id)
+            {
+                return Results.Ok(new JoinVoiceResult(true, url, "You're already there."));
+            }
+
+            try
+            {
+                await member.ModifyAsync(m => m.ChannelId = channel.Id, new RequestOptions { CancelToken = ct });
+                return Results.Ok(new JoinVoiceResult(true, url));
+            }
+            catch (Discord.Net.HttpException)
+            {
+                // The bot lacks Move Members: fall back to opening the channel in Discord.
+                return Results.Ok(new JoinVoiceResult(false, url, "The bot can't move you (it needs Move Members), so Discord was opened instead."));
+            }
         });
 
         endpoints.MapGet("/overlay/ws", async (HttpContext http, OverlayHub hub) =>
