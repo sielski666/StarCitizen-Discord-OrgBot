@@ -108,7 +108,16 @@ public sealed class HostTests : IDisposable
     public async Task Login_is_off_until_configured_and_only_redirects_to_loopback()
     {
         var notConfigured = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await notConfigured.GetAsync("/auth/login")).StatusCode);
+        var page = await notConfigured.GetAsync("/auth/login");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, page.StatusCode);
+        Assert.Equal("text/html", page.Content.Headers.ContentType?.MediaType); // a readable page, not raw JSON
+        Assert.Contains("Client Secret", await page.Content.ReadAsStringAsync());
+        // The overlay is told straight away, so it can show why and let the member try again.
+        var toApp = await notConfigured.GetAsync("/auth/login?redirect=" + Uri.EscapeDataString("http://127.0.0.1:47823/done"));
+        Assert.Equal(HttpStatusCode.Redirect, toApp.StatusCode);
+        Assert.StartsWith("http://127.0.0.1:47823/done#error=", toApp.Headers.Location!.ToString());
+        var elsewhere = await notConfigured.GetAsync("/auth/login?redirect=" + Uri.EscapeDataString("https://evil.example.com/"));
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, elsewhere.StatusCode); // never sent to a site that isn't the app
 
         using var configured = _factory.WithWebHostBuilder(host =>
         {

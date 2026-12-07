@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
@@ -15,6 +16,8 @@ namespace OrgBot.Core.Auth;
 /// <item>Discord asks the member to approve (scope <c>identify</c> only: no access to their messages or servers).</item>
 /// <item><c>/auth/callback</c> checks they are in the org's server and sends them to the redirect with <c>#token=...</c>.</item>
 /// </list>
+/// When something goes wrong, the app's redirect gets <c>#error=...</c> instead (so the app can say what happened and
+/// let the member try again), or, with no app waiting, the browser shows a short page saying what to do.
 /// </summary>
 public static class AuthEndpoints
 {
@@ -29,7 +32,7 @@ public static class AuthEndpoints
             var settings = options.Value;
             if (!settings.IsConfigured)
             {
-                return Results.Problem("Login is not configured. Set Auth:ClientId, Auth:ClientSecret and Auth:RedirectUri.", statusCode: 503);
+                return Fail(NotConfiguredMessage, StatusCodes.Status503ServiceUnavailable, redirect, settings);
             }
 
             if (redirect is not null && !IsAllowedRedirect(redirect, settings))
@@ -61,7 +64,7 @@ public static class AuthEndpoints
         {
             if (error is not null || code is null || state is null)
             {
-                return Results.BadRequest("Discord login was cancelled or failed.");
+                return Fail("Discord sign-in was cancelled or didn't work. Try again.", StatusCodes.Status400BadRequest, RedirectIn(state, dp), options.Value);
             }
 
             LoginState? login;
@@ -71,7 +74,7 @@ public static class AuthEndpoints
             }
             catch (CryptographicException)
             {
-                return Results.BadRequest("Login link expired. Please try again.");
+                return Fail("The sign-in link expired. Try again.", StatusCodes.Status400BadRequest, null, options.Value);
             }
 
             var cookie = http.Request.Cookies[NonceCookie];
@@ -79,7 +82,7 @@ public static class AuthEndpoints
             if (login is null || cookie is null ||
                 !CryptographicOperations.FixedTimeEquals(Convert.FromHexString(cookie), Convert.FromHexString(login.Nonce)))
             {
-                return Results.BadRequest("Login session did not match. Please try again from the app.");
+                return Fail("This sign-in didn't start here. Try again from the overlay.", StatusCodes.Status400BadRequest, login?.Redirect, options.Value);
             }
 
             DiscordIdentity identity;
@@ -90,14 +93,16 @@ public static class AuthEndpoints
             catch (HttpRequestException e)
             {
                 loggers.CreateLogger("OrgBot.Auth").LogWarning(e, "Discord OAuth exchange failed");
-                return Results.Problem("Discord did not accept the login. Please try again.", statusCode: 502);
+                return Fail(
+                    "Discord didn't accept the sign-in. Try again. If it keeps happening, the bot's Client Secret or Redirect address is wrong.",
+                    StatusCodes.Status502BadGateway, login.Redirect, options.Value);
             }
 
             var userId = ulong.Parse(identity.Id);
             var member = await orgGuild.GetMemberAsync(userId, ct);
             if (member is null)
             {
-                return Results.Problem("You need to be a member of the org's Discord server to sign in.", statusCode: 403);
+                return Fail("You need to be a member of the org's Discord server to sign in.", StatusCodes.Status403Forbidden, login.Redirect, options.Value);
             }
 
             var displayName = member.DisplayName ?? identity.GlobalName ?? identity.Username;
@@ -119,6 +124,48 @@ public static class AuthEndpoints
         })).RequireAuthorization(OrgPolicies.Member);
 
         return endpoints;
+    }
+
+    public const string NotConfiguredMessage =
+        "Sign-in isn't set up on this bot yet. The bot's admin needs to set the Discord app's Client ID, Client Secret " +
+        "and Redirect address (Auth:ClientId, Auth:ClientSecret, Auth:RedirectUri).";
+
+    /// <summary>
+    /// A sign-in that went wrong: back to the app that's waiting (<c>#error=...</c>), or a short page in the browser.
+    /// </summary>
+    private static IResult Fail(string message, int status, string? redirect, AuthOptions options)
+    {
+        if (redirect is not null && IsAllowedRedirect(redirect, options))
+        {
+            return Results.Redirect($"{redirect}#error={Uri.EscapeDataString(message)}");
+        }
+
+        var html = $$"""
+            <!doctype html><html><head><meta charset="utf-8"><title>Sign-in</title>
+            <style>body{background:#0b1118;color:#cfe8f5;font:16px system-ui;display:grid;place-items:center;min-height:100vh;margin:0}
+            div{border:1px solid #2bd4ff55;padding:28px 36px;background:#101a24;max-width:560px;line-height:1.5}
+            b{display:block;margin-bottom:8px;color:#5ccad6;letter-spacing:.08em;font-size:13px}</style></head>
+            <body><div><b>SIGN-IN DIDN'T WORK</b>{{WebUtility.HtmlEncode(message)}}</div></body></html>
+            """;
+        return Results.Content(html, "text/html; charset=utf-8", statusCode: status);
+    }
+
+    /// <summary>The app's redirect inside a login state, if the state is genuine and still valid.</summary>
+    private static string? RedirectIn(string? state, IDataProtectionProvider dp)
+    {
+        if (state is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<LoginState>(StateProtector(dp).Unprotect(state))?.Redirect;
+        }
+        catch (Exception e) when (e is CryptographicException or JsonException)
+        {
+            return null;
+        }
     }
 
     public static bool IsAllowedRedirect(string redirect, AuthOptions options) =>
