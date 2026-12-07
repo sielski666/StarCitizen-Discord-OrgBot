@@ -1,5 +1,7 @@
 # Hosting the bot so members can sign in to the overlay
 
+> **Using Fly.io?** Follow [FLY.md](FLY.md) instead: it gives the bot a permanent `https://<app>.fly.dev` address.
+
 The overlay app signs members in with Discord, then talks to the bot over the internet. For that to work, the bot
 needs two things:
 

@@ -111,7 +111,7 @@ publish/
 ```
 
 **First time? Follow the checklist in [docs/START-HERE.md](docs/START-HERE.md).**
-**To let members sign in to the overlay, follow [docs/HOSTING.md](docs/HOSTING.md)**: a free tunnel from your own PC
+**To let members sign in to the overlay, follow [docs/HOSTING.md](docs/HOSTING.md)** (or [docs/FLY.md](docs/FLY.md) to host on Fly.io): a free tunnel from your own PC
 for testing, or an always-on server with HTTPS.
 
 Run `OrgBot` from inside that folder. Data (the SQLite database and the key files that sign login tokens) goes in `data/`.

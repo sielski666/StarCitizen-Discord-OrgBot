@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+artifacts/
+publish/
+**/appsettings.Local.json
+**/*.user
+.vs/
+.idea/
+src/OrgBot.Overlay/
+src/OrgBot.Overlay.Client/
+tests/
