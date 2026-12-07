@@ -203,15 +203,19 @@ public sealed class PortalTests
     {
         Assert.Contains("--ob-accent", PortalThemeScript.Stylesheet);
         Assert.Contains("#5ccad6", PortalThemeScript.Stylesheet);
+        Assert.Contains("--primary-color: #4fc3d1", PortalThemeScript.Stylesheet); // the portal app's own colours
     }
 
     [Fact]
     public void Portal_theme_only_applies_to_the_portal_site()
     {
         var script = PortalThemeScript.Apply("www.ArmorEx.org");
-        Assert.Contains("if (h !== \"armorex.org\") return;", script);
+        Assert.Contains("!== site) return;", script);
+        Assert.Contains("})(\"armorex.org\", ", script);
+        Assert.Contains("window.__orgbotTheme", script); // the recolouring pass is included
         Assert.Contains(PortalThemeScript.StyleId, script);
         Assert.Contains(PortalThemeScript.StyleId, PortalThemeScript.Remove);
+        Assert.Contains("__orgbotTheme.off()", PortalThemeScript.Remove);
     }
 
     [Theory]

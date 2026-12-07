@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Platform\PortalTheme.css" LogicalName="OrgBot.Overlay.PortalTheme.css" />
+    <EmbeddedResource Include="Platform\PortalTheme.js" LogicalName="OrgBot.Overlay.PortalTheme.js" />
   </ItemGroup>
 
   <!-- WebView2 also brings WPF and WinForms wrappers. The overlay only uses its core (Platform/WebView2Host.cs). -->
