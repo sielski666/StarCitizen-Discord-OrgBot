@@ -33,6 +33,9 @@ public sealed record OverlayVoiceChannel(string Id, string Name, IReadOnlyList<O
 /// <summary>Result of Join: moved straight there, or open <c>Url</c> in Discord to connect.</summary>
 public sealed record JoinVoiceResult(bool Moved, string Url, string? Note = null);
 
+/// <summary>Result of Leave: disconnected (or weren't connected), or why not.</summary>
+public sealed record LeaveVoiceResult(bool Left, string? Note = null);
+
 public sealed record OverlayVoiceMember(string Id, string Name, string AvatarUrl, bool Muted, bool Deafened);
 
 /// <summary>Someone to @mention: the overlay inserts <c>@Username</c>, which the bot turns into a real ping.</summary>

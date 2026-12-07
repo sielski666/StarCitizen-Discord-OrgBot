@@ -20,6 +20,7 @@ namespace OrgBot.Modules.Overlay;
 /// GET  /overlay/api/channels/{id}/members?q=   who you can @mention there (for the @ popup)
 /// GET  /overlay/api/voice                        voice channels and who is in them
 /// POST /overlay/api/voice/{id}/join              moves them there if they're already in voice, else gives the discord:// link
+/// POST /overlay/api/voice/leave                  disconnects them from voice
 /// GET  /overlay/ws?access_token=...              live updates (WebSocket)
 /// </code>
 /// Who is <em>speaking</em> isn't visible to bots; the overlay app reads that from the member's own Discord client (local RPC).
@@ -50,6 +51,8 @@ public sealed class OverlayModule : IWebModule
 
     /// <summary>Opens the channel in the Discord app; for a voice channel that's where you click to connect.</summary>
     public static string JoinUrl(ulong guildId, ulong channelId) => $"discord://-/channels/{guildId}/{channelId}";
+
+    private const string NoMoveMembers = "The bot can't move people between voice channels yet: an admin needs to give it Move Members.";
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
@@ -169,7 +172,30 @@ public sealed class OverlayModule : IWebModule
             catch (Discord.Net.HttpException)
             {
                 // The bot lacks Move Members: fall back to opening the channel in Discord.
-                return Results.Ok(new JoinVoiceResult(false, url, "The bot can't move you (it needs Move Members), so Discord was opened instead."));
+                return Results.Ok(new JoinVoiceResult(false, url, NoMoveMembers + " Discord was opened instead: click Join there."));
+            }
+        });
+
+        api.MapPost("/voice/leave", async (HttpContext http, IOrgGuild orgGuild, CancellationToken ct) =>
+        {
+            if (orgGuild.Guild is not { } guild || await orgGuild.GetMemberAsync(http.User.GetDiscordUserId(), ct) is not { } member)
+            {
+                return Results.NotFound();
+            }
+
+            if (guild.GetUser(member.Id)?.VoiceChannel is null)
+            {
+                return Results.Ok(new LeaveVoiceResult(true, "You're not in a voice channel."));
+            }
+
+            try
+            {
+                await member.ModifyAsync(m => m.Channel = new Optional<IVoiceChannel>(null), new RequestOptions { CancelToken = ct });
+                return Results.Ok(new LeaveVoiceResult(true));
+            }
+            catch (Discord.Net.HttpException)
+            {
+                return Results.Ok(new LeaveVoiceResult(false, NoMoveMembers + " Leave from Discord instead."));
             }
         });
 
@@ -202,6 +228,9 @@ public sealed class OverlayHealth(IOptionsMonitor<OverlayOptions> options) : Org
             me.GuildPermissions.ManageWebhooks
                 ? new("webhooks", "Replies from the overlay", true, "The bot can post members' replies under their own names.")
                 : new("webhooks", "Replies from the overlay", false, "Give the bot **Manage Webhooks** so members can reply from the overlay."),
+            me.GuildPermissions.MoveMembers
+                ? new("voice", "Join and leave voice from the overlay", true, "The bot can move members between voice channels and disconnect them.")
+                : new("voice", "Join and leave voice from the overlay", false, "Give the bot **Move Members** so JOIN and LEAVE work (without it, JOIN only opens Discord)."),
             new("channels", "Channels shown", true, channels.Count == 0
                 ? "Every text channel each member can see (limit it with `Modules:Settings:overlay:ChannelIds`)."
                 : $"{channels.Count} chosen channel(s), filtered by each member's Discord permissions."),
