@@ -47,7 +47,7 @@ if (!T) {
       return { h: h, s: s, l: l };
     }
     // The site's blues and purples (and Discord's blurple) become the overlay's teal.
-    function blueish(c) { var x = hsl(c); return x.s > 0.35 && x.h >= 195 && x.h <= 290 && lum(c) > 0.04; }
+    function blueish(c) { var x = hsl(c); return x.s > 0.35 && x.h >= 180 && x.h <= 290 && lum(c) > 0.04; }
     function colours(text) {
       var out = [], re = /rgba?\([^)]+\)/g, m;
       while ((m = re.exec(text))) out.push(rgb(m[0]));
@@ -114,6 +114,18 @@ if (!T) {
       green: ['rgba(74, 222, 128, 0.14)', '#4ade80'],
       amber: ['rgba(255, 181, 71, 0.16)', '#ffb547']
     };
+    // Buttons inside a table (column headings, a price or buy button on every row) repeat down the whole page, so
+    // solid colour there turns into a wall of it: they get the soft version instead.
+    var SOFT_LOOK = {
+      blue: ['rgba(79, 195, 209, 0.12)', ACCENT, '1px solid rgba(79, 195, 209, 0.3)'],
+      grey: ['rgba(255, 255, 255, 0.06)', TEXT, '1px solid ' + LINE],
+      red: ['rgba(255, 107, 129, 0.12)', '#ff6b81', '1px solid rgba(255, 107, 129, 0.3)'],
+      green: ['rgba(74, 222, 128, 0.12)', '#4ade80', '1px solid rgba(74, 222, 128, 0.3)'],
+      amber: ['rgba(255, 181, 71, 0.12)', '#ffb547', '1px solid rgba(255, 181, 71, 0.3)']
+    };
+    var IN_TABLE = 'td *, th *, td, th, [role="cell"] *, [role="gridcell"] *, [role="columnheader"] *, [role="row"] *';
+    var IN_HEADING = 'th *, th, thead *, [role="columnheader"] *, [role="columnheader"]';
+
     // Tabs and site menus are styled by PortalTheme.css and left alone here.
     var NOT_ACTION = '[role="tab"], .shared-tab, nav *, header *, .wp-block-navigation *, [class*="toggle-switch"], [class*="icon-button"]';
 
@@ -158,6 +170,51 @@ if (!T) {
       return false;
     }
 
+    var ROW = /^(TR|TD|TH|TBODY)$/, ROW_ROLE = '[role="row"], [role="cell"], [role="gridcell"]';
+    // A coloured row or area at a soft strength, so a table of them reads as separate rows, not one block of colour:
+    // a faint wash of the colour, a solid strip of it down the left edge of the row, and a thin line under it.
+    function soften(el, c, set) {
+      var rgbText = c.r + ', ' + c.g + ', ' + c.b;
+      var top = Math.max(c.r, c.g, c.b, 1), k = Math.max(1, 210 / top);          // the strip: the same colour, bright
+      var strip = 'rgb(' + Math.round(c.r * k) + ', ' + Math.round(c.g * k) + ', ' + Math.round(c.b * k) + ')';
+      if (el.tagName === 'TD' || el.tagName === 'TH' || el.matches('[role="cell"], [role="gridcell"]')) {
+        set(el, 'background-color', 'rgba(' + rgbText + ', 0.13)');
+        var first = !el.previousElementSibling;
+        set(el, 'box-shadow', (first ? 'inset 3px 0 0 ' + strip + ', ' : '') + 'inset 0 -1px 0 rgba(255, 255, 255, 0.07)');
+      } else if (el.tagName === 'TR') {
+        set(el, 'background-color', 'rgba(' + rgbText + ', 0.13)');
+        // A row's own shadow isn't drawn in every table, so the strip and line go on its cells.
+        Array.from(el.children).forEach(function (cell, i) {
+          set(cell, 'box-shadow', (i === 0 ? 'inset 3px 0 0 ' + strip + ', ' : '') + 'inset 0 -1px 0 rgba(255, 255, 255, 0.07)');
+        });
+      } else {
+        set(el, 'background-color', 'rgba(' + rgbText + ', 0.13)');
+        set(el, 'box-shadow', 'inset 3px 0 0 ' + strip + ', inset 0 -1px 0 rgba(255, 255, 255, 0.07)');
+      }
+    }
+
+    // Does the box's text start right at its edge? Looks at the first few bits of text inside it.
+    function textAtEdge(el, rect) {
+      var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), node, n = 0, range = document.createRange();
+      while ((node = walker.nextNode()) && n < 4) {
+        if (!node.nodeValue.trim()) continue;
+        n++;
+        range.selectNodeContents(node);
+        var r = range.getBoundingClientRect();
+        if (r.width === 0) continue;
+        if (r.left - rect.left < 10 || rect.right - r.right < 4) return true;
+        return false;
+      }
+      return false;
+    }
+    // A box drawn as a card: a border, a shadow or its own background, with rounded corners.
+    function looksLikeCard(cs) {
+      var edged = ['Top', 'Right', 'Bottom', 'Left'].every(function (side) { return parseFloat(cs['border' + side + 'Width']) >= 1; });
+      var shadow = cs.boxShadow && cs.boxShadow !== 'none';
+      var b = rgb(cs.backgroundColor), filled = b && b.a > 0.03;
+      return edged || ((shadow || filled) && parseFloat(cs.borderTopLeftRadius) >= 4);
+    }
+
     function wanted(el) {
       return el.nodeType === 1 && !SKIP.test(el.tagName) && el.id !== id && !(el.closest && el.closest('svg'));
     }
@@ -165,7 +222,7 @@ if (!T) {
     // Works out the colours one element needs. Reads only; scan() does the writing afterwards, all at once.
     function decide(el) {
       var out = [];
-      function set(_, prop, value) { out.push([prop, value]); }
+      function set(target, prop, value) { out.push([prop, value, target]); }
       var cs = getComputedStyle(el);
       var button = el.matches(BUTTON);
       var image = cs.backgroundImage || 'none', picture = image.indexOf('url(') >= 0;
@@ -173,8 +230,10 @@ if (!T) {
       var rect = el.getBoundingClientRect();
       var panel = button && !picture && isPanel(el);
       var toggle = button && !panel ? toggleState(el) : null;
-      var chip = button && !panel && !toggle && rect.height > 0 && rect.height < 30 && parseFloat(cs.fontSize) <= 12.5 &&
-                 (el.textContent || '').trim().length > 0 && (tealFilled(image) || (bg && bg.a > 0.35 && blueish(bg)));
+      var chip = button && !panel && !toggle && (el.textContent || '').trim().length > 0 &&
+                 ((rect.height > 0 && rect.height < 30 && parseFloat(cs.fontSize) <= 12.5 &&
+                   (tealFilled(image) || (bg && bg.a > 0.35 && blueish(bg)))) ||
+                  (el.matches(IN_HEADING) && siteKind(siteBackground(el)) !== 'none'));
       var big = rect.width >= 220 && rect.height >= 34;
       var action = button && !panel && !toggle && !chip && !picture && !el.matches(NOT_ACTION);
 
@@ -195,11 +254,16 @@ if (!T) {
           // A button the site draws without a background (a link-style or icon button) stays that way.
           set(el, 'background', 'transparent');
           set(el, 'color', text ? ACCENT : DIM);
+          set(el, 'border', '0');
+        } else if (el.matches(IN_TABLE)) {
+          set(el, 'background', SOFT_LOOK[kind][0]);
+          set(el, 'color', SOFT_LOOK[kind][1]);
+          set(el, 'border', SOFT_LOOK[kind][2]);
         } else {
           set(el, 'background', BUTTON_LOOK[kind][0]);
           set(el, 'color', BUTTON_LOOK[kind][1]);
+          set(el, 'border', '0');
         }
-        set(el, 'border', '0');
         set(el, 'box-shadow', 'none');
       } else if (panel) {
         // Big clickable rows and tiles (expandable rows, timeline cards) get the overlay's soft teal card, not
@@ -210,7 +274,9 @@ if (!T) {
         set(el, 'color', TEXT);
       } else if (!button && bg && bg.a > 0.35 && !picture) {
         var L = lum(bg), H = hsl(bg);
-        if (blueish(bg)) {
+        if (H.s > 0.3 && L > 0.03 && (ROW.test(el.tagName) || el.matches(ROW_ROLE))) {
+          soften(el, bg, set);                                            // coloured table rows, blue ones too
+        } else if (blueish(bg)) {
           if (button) set(el, 'background', FILL); else set(el, 'background-color', TEAL_SOFT);
         } else if (L > 0.6 && H.s < 0.35) {
           set(el, 'background-color', button ? GLASS : SURFACE);        // white and light grey panels
@@ -218,16 +284,21 @@ if (!T) {
           set(el, 'background-color', GLASS);                            // mid greys
         } else if (bg.r < 9 && bg.g < 9 && bg.b < 9) {
           set(el, 'background-color', SCREEN);                           // flat black
-        } else if (!button && H.s > 0.4 && L > 0.1 && (big || /^(TR|TD|TH|TBODY)$/.test(el.tagName))) {
+        } else if (!button && H.s > 0.3 && L > 0.05 && (big || ROW.test(el.tagName) || el.matches(ROW_ROLE))) {
           // A strong colour over a big area (a green table row...): keep the colour's meaning, at a soft strength.
-          set(el, 'background-color', 'rgba(' + bg.r + ', ' + bg.g + ', ' + bg.b + ', 0.14)');
+          soften(el, bg, set);
         } else if (H.s > 0.45 && L > 0.3) {
           keepText = true;                                                // coloured status badges keep their text
         }
       }
       if (!panel && !toggle && !chip && !action && !picture && image.indexOf('gradient') >= 0) {
-        var stops = colours(image);
-        if (stops.some(blueish)) {
+        var stops = colours(image).filter(function (c) { return c.a > 0.05; });
+        var strong = stops.filter(function (c) { var x = hsl(c); return x.s > 0.3 && lum(c) > 0.05; });
+        if (!button && strong.length && (big || ROW.test(el.tagName) || el.matches(ROW_ROLE))) {
+          // Rows coloured by a gradient (the CCU Bazaar's savings colours): the same soft treatment as above.
+          set(el, 'background-image', 'none');
+          soften(el, strong.reduce(function (a, c) { return lum(c) > lum(a) ? c : a; }), set);
+        } else if (stops.some(blueish)) {
           if (button) set(el, 'background', FILL); else { set(el, 'background-image', 'none'); set(el, 'background-color', TEAL_SOFT); }
         } else if (stops.length && stops.every(function (c) { return lum(c) > 0.6 && c.a > 0.3; })) {
           set(el, 'background-image', 'none');
@@ -256,9 +327,13 @@ if (!T) {
       // Boxes with a border all round but no inner space, so their text touches the edge: give them the overlay's
       // card spacing. Boxes that start with a picture stay edge to edge.
       if (!button && /^(DIV|SECTION|ARTICLE|FIELDSET|LI|ASIDE|HEADER|FORM)$/.test(el.tagName) && rect.width > 120 &&
-          ['Top', 'Right', 'Bottom', 'Left'].every(function (side) { return parseFloat(cs['border' + side + 'Width']) >= 1; }) &&
-          parseFloat(cs.paddingLeft) < 4 && (el.textContent || '').trim().length > 0 && !startsWithPicture(el)) {
-        set(el, 'padding', '14px 18px');
+          parseFloat(cs.paddingLeft) < 12 && looksLikeCard(cs) && (el.textContent || '').trim().length > 0 &&
+          !startsWithPicture(el) && textAtEdge(el, rect)) {
+        // Card spacing like the overlay's: the module headers ("CCU Bazaar") and any box whose text touches its edge.
+        set(el, 'padding-left', '22px');
+        set(el, 'padding-right', '22px');
+        if (parseFloat(cs.paddingTop) < 8) set(el, 'padding-top', '16px');
+        if (parseFloat(cs.paddingBottom) < 8) set(el, 'padding-bottom', '16px');
       } else if (!button && /^inline/.test(cs.display) && rect.height > 0 && rect.height < 34 &&
                  ['Top', 'Right', 'Bottom', 'Left'].every(function (side) { return parseFloat(cs['border' + side + 'Width']) >= 1; }) &&
                  parseFloat(cs.paddingLeft) < 3 && (el.textContent || '').trim().length > 0) {
@@ -267,9 +342,16 @@ if (!T) {
       return out;
     }
 
-    function scan(root) {
-      if (!root || root.nodeType !== 1) return;
-      var list = [root].concat(Array.from(root.getElementsByTagName('*'))).filter(wanted);
+    // Recolours everything under the given elements, as one batch: one look at the site's own colours, then one
+    // pass of decisions, then one of writes, so the page is only worked out a few times however much changed.
+    function scan(roots) {
+      var seen = new Set(), list = [];
+      roots.forEach(function (root) {
+        [root].concat(Array.from(root.getElementsByTagName('*'))).forEach(function (el) {
+          if (!seen.has(el) && wanted(el)) { seen.add(el); list.push(el); }
+        });
+      });
+      if (!list.length) return;
       list.forEach(restore);                      // look at the site's own colours, not ours from last time
       // Read the site's own colours with our stylesheet off for a moment (nothing is drawn in between), so a
       // grey or red button isn't mistaken for one of ours.
@@ -285,7 +367,7 @@ if (!T) {
       if (sheet && sheet.sheet) sheet.sheet.disabled = false;
       var plans = list.map(decide);               // then read everything...
       list.forEach(function (el, i) {             // ...then write everything
-        plans[i].forEach(function (p) { set(el, p[0], p[1]); });
+        plans[i].forEach(function (p) { set(p[2] || el, p[0], p[1]); });
       });
     }
     function queue(node) {
@@ -294,10 +376,16 @@ if (!T) {
     }
     function flush() {
       queued = false;
-      var list = Array.from(pending);
+      var list = Array.from(pending).filter(function (n) { return n.isConnected && n.nodeType === 1; });
       pending.clear();
-      if (!active) return;
-      list.forEach(function (n) { if (n.isConnected) scan(n); });
+      if (!active || !list.length) return;
+      // Drop anything inside another changed element: it's scanned with that one.
+      var all = new Set(list);
+      var roots = list.filter(function (n) {
+        for (var up = n.parentElement; up; up = up.parentElement) if (all.has(up)) return false;
+        return true;
+      });
+      scan(roots);
     }
 
     // Our stylesheet goes last in <head>, so it wins over the site's own.
