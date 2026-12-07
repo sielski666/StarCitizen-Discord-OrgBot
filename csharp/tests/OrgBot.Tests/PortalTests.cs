@@ -164,6 +164,13 @@ public sealed class PortalTests
     }
 
     [Fact]
+    public void Jobs_tab_is_switched_off_for_now_even_when_the_jobs_add_on_is_on()
+    {
+        var vm = new MainViewModel(new OverlaySettings(), _ => { }) { HasJobs = true };
+        Assert.False(vm.ShowJobsTab);
+    }
+
+    [Fact]
     public void No_portal_tab_when_the_address_is_cleared()
     {
         var vm = new MainViewModel(new OverlaySettings { PortalUrl = "" }, _ => { });

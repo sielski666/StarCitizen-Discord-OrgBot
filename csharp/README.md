@@ -240,7 +240,8 @@ A see-through window that sits on top of Star Citizen. Run the game in **Borderl
 - **Comms:** pick a channel, read it live and reply. Replies appear in Discord under your own name. Unread counts are on
   the tab, and a pop-up and a chime come when someone @mentions you. Press 🔔 on a channel to get a pop-up for every message.
 - **Voice:** who is in which voice channel, with mute and deafen. Audio stays in Discord.
-- **Jobs:** open jobs and events, with Join and Leave buttons. Jobs above your level say so.
+- **Jobs:** open jobs and events, with Join and Leave buttons. *Switched off in the overlay for now*
+  (`MainViewModel.JobsTabEnabled`); jobs still work in Discord.
 - **Me:** your level and progress, Org Credits, reputation, IOUs owed to you, stocks, and the org treasury.
 - **Portal:** the org's members website (the [ArmorEx Members Portal](https://armorex.org/members/) by default) in its own
   window on top of the game, sized to most of the screen the first time (then wherever you leave it; **▢** or a

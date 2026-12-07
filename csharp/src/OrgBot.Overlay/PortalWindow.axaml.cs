@@ -22,7 +22,7 @@ public sealed partial class PortalWindow : Window
         InitializeComponent();
 
         PlaceWindow(overlay);
-        PortalTitle.Text = settings.PortalName;
+        PortalTitle.Text = settings.PortalName.ToUpperInvariant();
         Title = settings.PortalName;
         PortalAddress.Text = settings.PortalAddress?.Host ?? "";
         Web.Source = settings.PortalAddress;

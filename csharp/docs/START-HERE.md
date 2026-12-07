@@ -83,7 +83,6 @@ The bot starts with a fresh database, so set it up once:
 
 - [ ] Send a message from the overlay and see it arrive in Discord. Send one in Discord and see it appear in the overlay.
 - [ ] Join a voice channel and see yourself on the **Voice** tab.
-- [ ] Post a job in Discord and see it appear on the **Jobs** tab, then Join it from the overlay.
 - [ ] Start Star Citizen in **Borderless** mode (Settings → Graphics → Window Mode).
 - [ ] **F10**: click-through ↔ interactive.
 - [ ] **F9**: hide ↔ show.

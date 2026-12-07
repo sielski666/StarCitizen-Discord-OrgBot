@@ -11,9 +11,9 @@
         TransparencyLevelHint="Transparent"
         CanResize="True">
 
-  <!-- Rounded dark glass with a hairline edge. The margin leaves room for the soft shadow. -->
-  <Border Name="Frame" Margin="10" Background="{StaticResource HudBg}" CornerRadius="14" ClipToBounds="True"
-          BorderBrush="#1FFFFFFF" BorderThickness="1" BoxShadow="0 6 24 0 #73000000">
+  <!-- The device: a rounded bezel (header and footer sit on it) around an inset screen. The margin leaves room for the shadow. -->
+  <Border Name="Frame" Margin="10" Background="{StaticResource HudBg}" CornerRadius="16" ClipToBounds="True"
+          BorderBrush="#2EFFFFFF" BorderThickness="1" BoxShadow="0 8 26 0 #80000000">
     <Panel>
     <Grid RowDefinitions="Auto,*,Auto">
 
@@ -24,14 +24,20 @@
             <TextBlock Text="◆" />
           </Border>
           <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-            <TextBlock Classes="glow" Text="Org Comms" FontWeight="SemiBold" FontSize="14" />
-            <TextBlock Classes="dim" FontSize="10.5" Text="{Binding Who}" IsVisible="{Binding SignedIn}" />
+            <TextBlock Classes="mono glow" Text="ORG COMMS" FontWeight="Bold" FontSize="12.5" LetterSpacing="1.6" />
+            <TextBlock Classes="mono dim" FontSize="10" Text="{Binding Who, StringFormat='OP · {0}'}" IsVisible="{Binding SignedIn}" />
+            <TextBlock Classes="mono dim" FontSize="10" Text="STANDBY" IsVisible="{Binding !SignedIn}" />
           </StackPanel>
+          <!-- Link status, like a handset's signal meter: full and green when live. -->
           <Border Grid.Column="3" Classes="pill" Margin="0,0,6,0">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <Ellipse Width="7" Height="7" Fill="{StaticResource HudGood}" IsVisible="{Binding IsLive}" />
-              <Ellipse Width="7" Height="7" Fill="{StaticResource HudAmber}" IsVisible="{Binding !IsLive}" />
-              <TextBlock Text="{Binding Status}" Foreground="{StaticResource HudDim}" />
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Bottom" Margin="0,0,0,2">
+                <Rectangle Width="3" Height="4" RadiusX="1" RadiusY="1" Fill="{Binding IsLive, Converter={x:Static vm:Brushes.SignalBar}}" />
+                <Rectangle Width="3" Height="6" RadiusX="1" RadiusY="1" Fill="{Binding IsLive, Converter={x:Static vm:Brushes.SignalBar}}" />
+                <Rectangle Width="3" Height="8" RadiusX="1" RadiusY="1" Fill="{Binding IsLive, Converter={x:Static vm:Brushes.SignalBar}}" />
+                <Rectangle Width="3" Height="10" RadiusX="1" RadiusY="1" Fill="{Binding IsLive, Converter={x:Static vm:Brushes.SignalBar}}" />
+              </StackPanel>
+              <TextBlock Text="{Binding Status}" Foreground="{Binding IsLive, Converter={x:Static vm:Brushes.SignalText}}" />
             </StackPanel>
           </Border>
           <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2">
@@ -42,7 +48,14 @@
         </Grid>
       </Border>
 
-      <Panel Grid.Row="1">
+      <!-- The screen: darker, inset, with faint corner brackets -->
+      <Border Grid.Row="1" Margin="8,0,8,6" CornerRadius="11" Background="{StaticResource HudScreen}" ClipToBounds="True"
+              BorderBrush="#1AFFFFFF" BorderThickness="1" BoxShadow="inset 0 2 10 0 #80000000">
+      <Panel>
+        <Path Data="M0,9 L0,0 L9,0" Stroke="#664FC3D1" StrokeThickness="1.5" Margin="6" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" />
+        <Path Data="M0,0 L9,0 L9,9" Stroke="#664FC3D1" StrokeThickness="1.5" Margin="6" HorizontalAlignment="Right" VerticalAlignment="Top" IsHitTestVisible="False" />
+        <Path Data="M0,0 L0,9 L9,9" Stroke="#664FC3D1" StrokeThickness="1.5" Margin="6" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False" />
+        <Path Data="M9,0 L9,9 L0,9" Stroke="#664FC3D1" StrokeThickness="1.5" Margin="6" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False" />
 
         <!-- Tabs down the side. The bot's tabs show once signed in; the portal works without the bot. -->
         <TabControl TabStripPlacement="Left" SelectedIndex="{Binding Tab}">
@@ -52,7 +65,7 @@
               <Panel Width="52" Height="52">
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Classes="glyph" Text="✉" />
-                  <TextBlock Classes="label" Text="Comms" />
+                  <TextBlock Classes="label" Text="COMMS" />
                 </StackPanel>
                 <Border Classes="badge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
                         IsVisible="{Binding UnreadBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -134,7 +147,7 @@
             <TabItem.Header>
               <StackPanel VerticalAlignment="Center" Width="52">
                 <TextBlock Classes="glyph" Text="🔊" />
-                <TextBlock Classes="label" Text="Voice" />
+                <TextBlock Classes="label" Text="VOICE" />
               </StackPanel>
             </TabItem.Header>
             <ScrollViewer Margin="10,8,12,12">
@@ -184,12 +197,12 @@
             </ScrollViewer>
           </TabItem>
 
-          <TabItem IsVisible="{Binding HasJobs}">
+          <TabItem IsVisible="{Binding ShowJobsTab}">
             <TabItem.Header>
               <Panel Width="52" Height="52">
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Classes="glyph" Text="◆" />
-                  <TextBlock Classes="label" Text="Jobs" />
+                  <TextBlock Classes="label" Text="JOBS" />
                 </StackPanel>
                 <Border Classes="badge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
                         IsVisible="{Binding JobsBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -241,7 +254,7 @@
             <TabItem.Header>
               <StackPanel VerticalAlignment="Center" Width="52">
                 <TextBlock Classes="glyph" Text="◉" />
-                <TextBlock Classes="label" Text="Me" />
+                <TextBlock Classes="label" Text="ME" />
               </StackPanel>
             </TabItem.Header>
             <ScrollViewer Margin="10,8,12,12">
@@ -284,7 +297,7 @@
             <TabItem.Header>
               <StackPanel VerticalAlignment="Center" Width="52">
                 <TextBlock Classes="glyph" Text="⇄" />
-                <TextBlock Classes="label" Text="Sign in" />
+                <TextBlock Classes="label" Text="LINK" />
               </StackPanel>
             </TabItem.Header>
             <ScrollViewer>
@@ -314,7 +327,7 @@
             <TabItem.Header>
               <StackPanel VerticalAlignment="Center" Width="52">
                 <TextBlock Classes="glyph" Text="◈" />
-                <TextBlock Classes="label" Text="Portal" />
+                <TextBlock Classes="label" Text="PORTAL" />
               </StackPanel>
             </TabItem.Header>
             <ScrollViewer Margin="10,8,12,12">
@@ -361,6 +374,7 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </Panel>
+      </Border>
 
       <!-- Footer: mode, glass, resize grip -->
       <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" Margin="12,0,6,8" Height="26">
@@ -371,7 +385,7 @@
           </StackPanel>
         </Border>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip.Tip="How see-through the overlay is">
-          <TextBlock Classes="dim" FontSize="10.5" Text="Glass" VerticalAlignment="Center" Margin="0,0,2,0" />
+          <TextBlock Classes="mono dim" FontSize="10" Text="GLASS" VerticalAlignment="Center" Margin="0,0,2,0" />
           <Button Classes="icon" Name="MoreGlass" Content="−" Padding="7,1" />
           <Button Classes="icon" Name="LessGlass" Content="+" Padding="7,1" />
         </StackPanel>

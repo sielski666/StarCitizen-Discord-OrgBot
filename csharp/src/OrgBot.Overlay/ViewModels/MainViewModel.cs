@@ -124,7 +124,13 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _hasComms;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowJobsTab))]
     private bool _hasJobs;
+
+    /// <summary>The Jobs tab is switched off in the overlay for now. Set to true to bring it back.</summary>
+    public const bool JobsTabEnabled = false;
+
+    public bool ShowJobsTab => JobsTabEnabled && HasJobs;
 
     [ObservableProperty]
     private bool _hasAccount;
@@ -272,7 +278,7 @@ public sealed partial class MainViewModel : ObservableObject
             await ReloadAsync(session.Token);
             if (Tab == SignInTab)
             {
-                Tab = HasComms ? CommsTab : HasJobs ? JobsTab : AccountTab;
+                Tab = HasComms ? CommsTab : ShowJobsTab ? JobsTab : AccountTab;
             }
 
             var feed = new LiveFeed(_connect);
@@ -342,7 +348,7 @@ public sealed partial class MainViewModel : ObservableObject
             State.SetVoice([]);
         }
 
-        State.SetJobs(HasJobs ? await api.GetOpenJobsAsync(ct) : []);
+        State.SetJobs(ShowJobsTab ? await api.GetOpenJobsAsync(ct) : []);
         await RefreshMemberAsync(ct);
 
         var previous = SelectedChannel?.Id ?? _settings.LastChannelId;
@@ -352,7 +358,7 @@ public sealed partial class MainViewModel : ObservableObject
         UpdateJobs();
         if (!HasComms && Tab is CommsTab or VoiceTab)
         {
-            Tab = HasJobs ? JobsTab : AccountTab;
+            Tab = ShowJobsTab ? JobsTab : AccountTab;
         }
     }
 

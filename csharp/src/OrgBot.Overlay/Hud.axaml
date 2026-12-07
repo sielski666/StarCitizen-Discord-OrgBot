@@ -1,23 +1,29 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!--
-    The overlay's skin: clean and modern. Dark neutral glass, rounded corners, soft surfaces, one blue accent.
-    Amber is kept for money and alerts. No glows, scanlines or grids.
+    The overlay's skin: a modern comms device. A lighter bezel around a darker screen, small monospaced readouts,
+    key-like tabs and a muted teal accent. Amber is kept for money and alerts. No glows, scanlines or grids.
   -->
   <Styles.Resources>
+    <!-- The device body (bezel) and its screen -->
     <LinearGradientBrush x:Key="HudBg" StartPoint="0%,0%" EndPoint="0%,100%">
-      <GradientStop Color="#F0171A21" Offset="0" />
-      <GradientStop Color="#F0111318" Offset="1" />
+      <GradientStop Color="#F2272C33" Offset="0" />
+      <GradientStop Color="#F21B1F25" Offset="1" />
     </LinearGradientBrush>
+    <LinearGradientBrush x:Key="HudScreen" StartPoint="0%,0%" EndPoint="0%,100%">
+      <GradientStop Color="#EB0C1115" Offset="0" />
+      <GradientStop Color="#EB0A0D11" Offset="1" />
+    </LinearGradientBrush>
+    <FontFamily x:Key="Mono">Cascadia Mono, Consolas, DejaVu Sans Mono, Menlo, monospace</FontFamily>
     <SolidColorBrush x:Key="HudCardFill" Color="#0AFFFFFF" />
     <SolidColorBrush x:Key="HudCardFillHi" Color="#12FFFFFF" />
     <LinearGradientBrush x:Key="HudAccentFill" StartPoint="0%,0%" EndPoint="100%,100%">
-      <GradientStop Color="#6E8BFF" Offset="0" />
-      <GradientStop Color="#5A6CF0" Offset="1" />
+      <GradientStop Color="#4FC3D1" Offset="0" />
+      <GradientStop Color="#3A9FB5" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="HudAccentSoft" StartPoint="0%,0%" EndPoint="100%,100%">
-      <GradientStop Color="#2E6E8BFF" Offset="0" />
-      <GradientStop Color="#145A6CF0" Offset="1" />
+      <GradientStop Color="#2E4FC3D1" Offset="0" />
+      <GradientStop Color="#143A9FB5" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="HudAmberFill" StartPoint="0%,0%" EndPoint="100%,100%">
       <GradientStop Color="#FFC45C" Offset="0" />
@@ -28,7 +34,7 @@
     <SolidColorBrush x:Key="HudStrokeHi" Color="#29FFFFFF" />
     <SolidColorBrush x:Key="HudLine" Color="#14FFFFFF" />
     <SolidColorBrush x:Key="HudLineHi" Color="#29FFFFFF" />
-    <SolidColorBrush x:Key="HudAccent" Color="#7D97FF" />
+    <SolidColorBrush x:Key="HudAccent" Color="#5CCAD6" />
     <SolidColorBrush x:Key="HudAmber" Color="#FFB547" />
     <SolidColorBrush x:Key="HudText" Color="#ECEEF2" />
     <SolidColorBrush x:Key="HudDim" Color="#8E95A3" />
@@ -41,11 +47,17 @@
     <Setter Property="Foreground" Value="{StaticResource HudText}" />
     <Setter Property="FontSize" Value="13" />
   </Style>
+  <!-- Device readouts: small monospaced capitals -->
   <Style Selector="TextBlock.kicker">
+    <Setter Property="FontFamily" Value="{StaticResource Mono}" />
     <Setter Property="FontSize" Value="10" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="LetterSpacing" Value="0.8" />
-    <Setter Property="Foreground" Value="{StaticResource HudDim}" />
+    <Setter Property="LetterSpacing" Value="1.2" />
+    <Setter Property="Foreground" Value="#7FA9B1" />
+  </Style>
+  <Style Selector="TextBlock.mono">
+    <Setter Property="FontFamily" Value="{StaticResource Mono}" />
+    <Setter Property="LetterSpacing" Value="0.6" />
   </Style>
   <Style Selector="TextBlock.title">
     <Setter Property="FontSize" Value="15" />
@@ -92,19 +104,23 @@
   </Style>
   <Style Selector="Border.hero">
     <Setter Property="Background" Value="{StaticResource HudAccentSoft}" />
-    <Setter Property="BorderBrush" Value="#336E8BFF" />
+    <Setter Property="BorderBrush" Value="#334FC3D1" />
   </Style>
 
   <!-- Pills, chips, badges -->
   <Style Selector="Border.pill">
-    <Setter Property="Background" Value="#12FFFFFF" />
-    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Background" Value="#33000000" />
+    <Setter Property="BorderBrush" Value="#14FFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
     <Setter Property="Padding" Value="9,2" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
-  <Style Selector="Border.pill > TextBlock">
-    <Setter Property="FontSize" Value="10.5" />
+  <Style Selector="Border.pill TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource Mono}" />
+    <Setter Property="FontSize" Value="10" />
     <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="0.8" />
   </Style>
   <Style Selector="Border.chip">
     <Setter Property="Background" Value="#0FFFFFFF" />
@@ -205,11 +221,11 @@
     <Setter Property="Foreground" Value="White" />
   </Style>
   <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#8AA0FF" />
+    <Setter Property="Background" Value="#6FD6E1" />
     <Setter Property="Foreground" Value="White" />
   </Style>
   <Style Selector="Button.primary:disabled /template/ ContentPresenter">
-    <Setter Property="Background" Value="#266E8BFF" />
+    <Setter Property="Background" Value="#264FC3D1" />
     <Setter Property="Foreground" Value="#7F879A" />
   </Style>
   <Style Selector="Button.icon">
@@ -234,7 +250,7 @@
   </Style>
   <Style Selector="Button.link:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="#A9B8FF" />
+    <Setter Property="Foreground" Value="#8FE2EA" />
   </Style>
 
   <!-- Inputs -->
@@ -271,7 +287,7 @@
     <Setter Property="Foreground" Value="{StaticResource HudDim}" />
   </Style>
   <Style Selector="ToggleButton.bell:checked /template/ ContentPresenter">
-    <Setter Property="Background" Value="#2E6E8BFF" />
+    <Setter Property="Background" Value="#2E4FC3D1" />
     <Setter Property="Foreground" Value="{StaticResource HudAccent}" />
   </Style>
   <Style Selector="ProgressBar">
@@ -303,20 +319,23 @@
     <Setter Property="IsVisible" Value="False" />
   </Style>
   <Style Selector="TabItem /template/ Border#PART_LayoutRoot">
-    <Setter Property="CornerRadius" Value="10" />
-    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Background" Value="#0AFFFFFF" />
+    <Setter Property="BorderBrush" Value="#12FFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
   </Style>
   <Style Selector="TabItem:pointerover /template/ Border#PART_LayoutRoot">
-    <Setter Property="Background" Value="#0FFFFFFF" />
+    <Setter Property="Background" Value="#14FFFFFF" />
   </Style>
   <Style Selector="TabItem:selected /template/ Border#PART_LayoutRoot">
-    <Setter Property="Background" Value="#266E8BFF" />
+    <Setter Property="Background" Value="#214FC3D1" />
+    <Setter Property="BorderBrush" Value="#804FC3D1" />
   </Style>
   <Style Selector="TabItem:selected">
     <Setter Property="Foreground" Value="{StaticResource HudAccent}" />
   </Style>
   <Style Selector="TabItem:selected:pointerover /template/ Border#PART_LayoutRoot">
-    <Setter Property="Background" Value="#306E8BFF" />
+    <Setter Property="Background" Value="#304FC3D1" />
   </Style>
   <Style Selector="TabItem TextBlock.glyph">
     <Setter Property="FontSize" Value="16" />
@@ -324,7 +343,9 @@
     <Setter Property="Foreground" Value="{Binding $parent[TabItem].Foreground}" />
   </Style>
   <Style Selector="TabItem TextBlock.label">
-    <Setter Property="FontSize" Value="9" />
+    <Setter Property="FontFamily" Value="{StaticResource Mono}" />
+    <Setter Property="LetterSpacing" Value="0.6" />
+    <Setter Property="FontSize" Value="8.5" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="Margin" Value="0,3,0,0" />

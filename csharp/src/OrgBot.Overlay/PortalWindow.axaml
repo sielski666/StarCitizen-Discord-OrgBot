@@ -7,13 +7,13 @@
         SystemDecorations="None"
         Topmost="True"
         CanResize="True"
-        Background="#121419">
+        Background="#1B1F25">
 
   <!--
     A normal, solid window (not see-through like the overlay): Windows can't draw a web page inside a
     transparent, click-through window. It sits on top of the game and hides with the overlay (F9 / auto-hide).
   -->
-  <Border BorderBrush="#26FFFFFF" BorderThickness="1" Background="#121419">
+  <Border BorderBrush="#2EFFFFFF" BorderThickness="1" Background="{StaticResource HudBg}">
     <Grid RowDefinitions="Auto,*,Auto">
 
       <!-- Header: drag to move -->
@@ -24,8 +24,8 @@
               <TextBlock Text="◈" />
             </Border>
             <StackPanel VerticalAlignment="Center">
-              <TextBlock Classes="glow" Name="PortalTitle" Text="Members Portal" FontWeight="SemiBold" FontSize="13.5" />
-              <TextBlock Classes="dim" Name="PortalAddress" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="mono glow" Name="PortalTitle" Text="MEMBERS PORTAL" FontWeight="Bold" FontSize="12.5" LetterSpacing="1.4" />
+              <TextBlock Classes="mono dim" Name="PortalAddress" FontSize="10" TextTrimming="CharacterEllipsis" />
             </StackPanel>
           </StackPanel>
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
@@ -39,7 +39,7 @@
         </Grid>
       </Border>
 
-      <Panel Grid.Row="1" Margin="1,0,1,0">
+      <Panel Grid.Row="1" Margin="6,0,6,0">
         <platform:WebView2Host Name="Web" />
         <StackPanel Name="FailedPanel" IsVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Spacing="12">
           <TextBlock Classes="kicker" Text="PORTAL OFFLINE" />
