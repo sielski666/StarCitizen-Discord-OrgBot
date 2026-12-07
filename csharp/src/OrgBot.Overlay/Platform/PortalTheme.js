@@ -15,6 +15,19 @@ if (!T) {
     var BUTTON = 'button, [role="button"], input[type="submit"], input[type="button"], .wp-element-button, ' +
                  '.wp-block-button__link, .shared-button, a[class*="button"], a[class*="btn"]';
     var active = false, observer = null, touched = new Set(), pending = new Set(), queued = false;
+    var original = new WeakMap(); // the site's own background of each element, before ours
+    var sitePrimary = { r: 59, g: 130, b: 246, a: 1 }; // the site's main button colour (read from the page when it has one)
+
+    function colour(text) {
+      text = (text || '').trim();
+      var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text);
+      if (m) {
+        var h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+        return { r: parseInt(h.substr(0, 2), 16), g: parseInt(h.substr(2, 2), 16), b: parseInt(h.substr(4, 2), 16), a: 1 };
+      }
+      return rgb(text);
+    }
+    function distance(a, b) { return Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b); }
 
     function rgb(text) {
       var m = /rgba?\(([^)]+)\)/.exec(text || '');
@@ -63,6 +76,88 @@ if (!T) {
       return r.height >= 48 || r.width >= 320 || el.querySelectorAll('div, p, small, h1, h2, h3, h4, h5, h6').length >= 2;
     }
 
+    // The overlay's own teal fill (from PortalTheme.css) on a button.
+    function tealFilled(image) {
+      return image.indexOf('gradient') >= 0 && colours(image).some(function (c) {
+        var x = hsl(c); return x.h >= 175 && x.h <= 200 && x.s > 0.3;
+      });
+    }
+
+    // The site's own background of an element (ours are taken off before it is read).
+    function siteBackground(el) { return original.get(el) || null; }
+    function siteBlue(el) { return siteKind(siteBackground(el)) === 'blue'; }
+
+    // What colour the site itself gives a button: blue (its main colour), grey, red, green, amber, or none.
+    function siteKind(b) {
+      if (!b) return 'none';
+      if (b.img.indexOf('gradient') >= 0) {
+        var stops = colours(b.img);
+        if (stops.some(blueish)) return 'blue';
+        if (stops.length) return siteKind({ bg: 'rgba(' + stops[0].r + ',' + stops[0].g + ',' + stops[0].b + ',1)', img: 'none' });
+      }
+      var c = rgb(b.bg);
+      if (!c || c.a < 0.1) return 'none';
+      var x = hsl(c);
+      if (x.s < 0.2 || x.l < 0.08) return 'grey';
+      if (x.h < 20 || x.h >= 335) return 'red';
+      if (x.h >= 80 && x.h < 170) return 'green';
+      if (x.h >= 20 && x.h < 65) return 'amber';
+      return 'blue'; // blues, teals and purples are the site's main colour
+    }
+
+    // Buttons keep what their colour means, in the overlay's palette: the site's main colour becomes solid teal,
+    // grey ones go quiet glass, and red, green and amber ones become soft versions of themselves.
+    var BUTTON_LOOK = {
+      blue: [FILL, '#ffffff'],
+      grey: ['rgba(255, 255, 255, 0.08)', TEXT],
+      red: ['rgba(255, 107, 129, 0.16)', '#ff6b81'],
+      green: ['rgba(74, 222, 128, 0.14)', '#4ade80'],
+      amber: ['rgba(255, 181, 71, 0.16)', '#ffb547']
+    };
+    // Tabs and site menus are styled by PortalTheme.css and left alone here.
+    var NOT_ACTION = '[role="tab"], .shared-tab, nav *, header *, .wp-block-navigation *, [class*="toggle-switch"], [class*="icon-button"]';
+
+    // A row of two or more blue buttons is a toggle group (Both / Have / Want, Active / Archived): only the one that
+    // is picked stays solid teal, the rest go quiet, so you can see which is picked. 'on', 'off', or null if the
+    // button isn't in such a group or the site gives no way to tell.
+    var PICKED = '[aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current="true"], ' +
+                 '[class*="active"], [class*="selected"], [class*="current"], [class*="checked"], [data-state="on"], [data-state="active"]';
+    function toggleState(el) {
+      var parent = el.parentElement;
+      if (!parent) return null;
+      var group = Array.from(parent.children).filter(function (c) { return c.matches(BUTTON); });
+      if (group.length < 2) return null;
+      var blue = group.filter(siteBlue);
+      if (blue.length < 2) return null;
+      var picked = group.filter(function (c) { return c.matches(PICKED) && !/inactive|unselected/i.test(c.className); });
+      if (picked.length && picked.length < group.length) return picked.indexOf(el) >= 0 ? 'on' : 'off';
+      // Nothing marked: the site may show the picked one in a different shade from the others.
+      var keyOf = function (c) { var b = siteBackground(c); return b ? b.bg + '|' + b.img : ''; };
+      var counts = {};
+      group.forEach(function (c) { var k = keyOf(c); counts[k] = (counts[k] || 0) + 1; });
+      var keys = Object.keys(counts);
+      if (keys.length < 2) return null;
+      var mine = keyOf(el);
+      var unique = keys.filter(function (k) { return counts[k] === 1; });
+      if (unique.length === 1 && keys.length === 2) return counts[mine] === 1 ? 'on' : 'off'; // one differs from the rest
+      // Every shade differs: the one closest to the site's main button colour is the picked one.
+      var near = function (c) { var b = siteBackground(c); var x = b && (rgb(b.bg) || colours(b.img)[0]); return x ? distance(x, sitePrimary) : 1e9; };
+      var best = group.reduce(function (a, c) { return near(c) < near(a) ? c : a; });
+      var tie = group.filter(function (c) { return near(c) === near(best); }).length > 1;
+      return tie ? null : (el === best ? 'on' : 'off');
+    }
+
+    // The first thing at the top left of a box is a picture (a card that starts with an image stays edge to edge).
+    function startsWithPicture(el) {
+      var first = el.firstElementChild;
+      for (var depth = 0; first && depth < 4; depth++) {
+        if (/^(IMG|PICTURE|FIGURE|VIDEO|CANVAS)$/.test(first.tagName)) return true;
+        if (getComputedStyle(first).backgroundImage.indexOf('url(') >= 0) return true;
+        first = first.firstElementChild;
+      }
+      return false;
+    }
+
     function wanted(el) {
       return el.nodeType === 1 && !SKIP.test(el.tagName) && el.id !== id && !(el.closest && el.closest('svg'));
     }
@@ -75,16 +170,45 @@ if (!T) {
       var button = el.matches(BUTTON);
       var image = cs.backgroundImage || 'none', picture = image.indexOf('url(') >= 0;
       var bg = rgb(cs.backgroundColor), keepText = false;
+      var rect = el.getBoundingClientRect();
       var panel = button && !picture && isPanel(el);
+      var toggle = button && !panel ? toggleState(el) : null;
+      var chip = button && !panel && !toggle && rect.height > 0 && rect.height < 30 && parseFloat(cs.fontSize) <= 12.5 &&
+                 (el.textContent || '').trim().length > 0 && (tealFilled(image) || (bg && bg.a > 0.35 && blueish(bg)));
+      var big = rect.width >= 220 && rect.height >= 34;
+      var action = button && !panel && !toggle && !chip && !picture && !el.matches(NOT_ACTION);
 
-      if (panel) {
+      if (toggle) {
+        set(el, 'background', toggle === 'on' ? FILL : GLASS);
+        set(el, 'color', toggle === 'on' ? '#ffffff' : TEXT);
+        set(el, 'border', toggle === 'on' ? '0' : '1px solid ' + LINE);
+        set(el, 'box-shadow', 'none');
+      } else if (chip) {
+        // Small badge-like buttons ("PARTICIPATION HISTORY", sortable column headings): a teal pill, readable.
+        set(el, 'background', 'rgba(79, 195, 209, 0.14)');
+        set(el, 'border', TINT_LINE);
+        set(el, 'color', ACCENT);
+        set(el, 'box-shadow', 'none');
+      } else if (action) {
+        var kind = siteKind(siteBackground(el)), text = (el.textContent || '').trim().length > 0;
+        if (kind === 'none') {
+          // A button the site draws without a background (a link-style or icon button) stays that way.
+          set(el, 'background', 'transparent');
+          set(el, 'color', text ? ACCENT : DIM);
+        } else {
+          set(el, 'background', BUTTON_LOOK[kind][0]);
+          set(el, 'color', BUTTON_LOOK[kind][1]);
+        }
+        set(el, 'border', '0');
+        set(el, 'box-shadow', 'none');
+      } else if (panel) {
         // Big clickable rows and tiles (expandable rows, timeline cards) get the overlay's soft teal card, not
         // the solid teal of an action button, which is too loud over a large area.
         set(el, 'background', TINT);
         set(el, 'border', TINT_LINE);
         set(el, 'box-shadow', 'none');
         set(el, 'color', TEXT);
-      } else if (bg && bg.a > 0.35 && !picture) {
+      } else if (!button && bg && bg.a > 0.35 && !picture) {
         var L = lum(bg), H = hsl(bg);
         if (blueish(bg)) {
           if (button) set(el, 'background', FILL); else set(el, 'background-color', TEAL_SOFT);
@@ -94,11 +218,14 @@ if (!T) {
           set(el, 'background-color', GLASS);                            // mid greys
         } else if (bg.r < 9 && bg.g < 9 && bg.b < 9) {
           set(el, 'background-color', SCREEN);                           // flat black
+        } else if (!button && H.s > 0.4 && L > 0.1 && (big || /^(TR|TD|TH|TBODY)$/.test(el.tagName))) {
+          // A strong colour over a big area (a green table row...): keep the colour's meaning, at a soft strength.
+          set(el, 'background-color', 'rgba(' + bg.r + ', ' + bg.g + ', ' + bg.b + ', 0.14)');
         } else if (H.s > 0.45 && L > 0.3) {
           keepText = true;                                                // coloured status badges keep their text
         }
       }
-      if (!panel && !picture && image.indexOf('gradient') >= 0) {
+      if (!panel && !toggle && !chip && !action && !picture && image.indexOf('gradient') >= 0) {
         var stops = colours(image);
         if (stops.some(blueish)) {
           if (button) set(el, 'background', FILL); else { set(el, 'background-image', 'none'); set(el, 'background-color', TEAL_SOFT); }
@@ -109,10 +236,10 @@ if (!T) {
       }
 
       var fg = rgb(cs.color);
-      if (fg && fg.a > 0.3 && !keepText && !panel) {
+      if (fg && fg.a > 0.3 && !keepText && !panel && !toggle && !chip && !action) {
         var FL = lum(fg);
         var link = el.tagName === 'A' || (el.closest && el.closest('a'));
-        if (blueish(fg)) set(el, 'color', link || hsl(fg).l < 0.62 ? ACCENT : TEXT); // pale blue body text is just text
+        if (blueish(fg)) set(el, 'color', link ? ACCENT : '#c5d3d8'); // blue text that isn't a link is just text
         else if (FL < 0.25) set(el, 'color', TEXT);
         else if (FL < 0.42) set(el, 'color', DIM);
       }
@@ -125,6 +252,18 @@ if (!T) {
         if (blueish(bc)) set(el, prop, 'rgba(79, 195, 209, 0.45)');
         else if (lum(bc) > 0.45 && hsl(bc).s < 0.3) set(el, prop, LINE);
       });
+
+      // Boxes with a border all round but no inner space, so their text touches the edge: give them the overlay's
+      // card spacing. Boxes that start with a picture stay edge to edge.
+      if (!button && /^(DIV|SECTION|ARTICLE|FIELDSET|LI|ASIDE|HEADER|FORM)$/.test(el.tagName) && rect.width > 120 &&
+          ['Top', 'Right', 'Bottom', 'Left'].every(function (side) { return parseFloat(cs['border' + side + 'Width']) >= 1; }) &&
+          parseFloat(cs.paddingLeft) < 4 && (el.textContent || '').trim().length > 0 && !startsWithPicture(el)) {
+        set(el, 'padding', '14px 18px');
+      } else if (!button && /^inline/.test(cs.display) && rect.height > 0 && rect.height < 34 &&
+                 ['Top', 'Right', 'Bottom', 'Left'].every(function (side) { return parseFloat(cs['border' + side + 'Width']) >= 1; }) &&
+                 parseFloat(cs.paddingLeft) < 3 && (el.textContent || '').trim().length > 0) {
+        set(el, 'padding', '2px 8px');                                   // small outlined labels ("4.10.3-LIVE")
+      }
       return out;
     }
 
@@ -132,6 +271,18 @@ if (!T) {
       if (!root || root.nodeType !== 1) return;
       var list = [root].concat(Array.from(root.getElementsByTagName('*'))).filter(wanted);
       list.forEach(restore);                      // look at the site's own colours, not ours from last time
+      // Read the site's own colours with our stylesheet off for a moment (nothing is drawn in between), so a
+      // grey or red button isn't mistaken for one of ours.
+      var sheet = document.getElementById(id);
+      if (sheet && sheet.sheet) sheet.sheet.disabled = true;
+      var primary = colour(getComputedStyle(document.documentElement).getPropertyValue('--primary-color')) ||
+                    (document.body && colour(getComputedStyle(document.body).getPropertyValue('--primary-color')));
+      if (primary) sitePrimary = primary;
+      list.forEach(function (el) {
+        var c = getComputedStyle(el);
+        original.set(el, { bg: c.backgroundColor, img: c.backgroundImage || 'none' });
+      });
+      if (sheet && sheet.sheet) sheet.sheet.disabled = false;
       var plans = list.map(decide);               // then read everything...
       list.forEach(function (el, i) {             // ...then write everything
         plans[i].forEach(function (p) { set(el, p[0], p[1]); });
