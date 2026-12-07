@@ -13,21 +13,22 @@ and a 1 GB volume. Check <https://fly.io/docs/about/pricing/> for the current pr
 ## Way 1: Launch from GitHub (no install)
 
 1. **Discord Developer Portal** first: <https://discord.com/developers/applications> → **The Operator** → **OAuth2** →
-   **Redirects** → **Add Redirect** → `https://ghosted-legion-orgbot.fly.dev/auth/callback` (with your app name if you
+   **Redirects** → **Add Redirect** → `https://starcitizen-discord-orgbot.fly.dev/auth/callback` (with your app name if you
    pick a different one) → **Save Changes**.
 2. On fly.io: **Launch an app** → **Launch from GitHub** → pick `sielski666/StarCitizen-Discord-OrgBot`.
 3. Check its settings before deploying:
    - **Branch:** `main`.
-   - **App name:** `ghosted-legion-orgbot`. If you change it, change the Redirect in step 1 to match, and add an
+   - **App name:** `starcitizen-discord-orgbot`. If you change it, change the Redirect in step 1 to match, and add an
      environment variable `ORGBOT_Auth__RedirectUri` = `https://<your name>.fly.dev/auth/callback`.
-   - **Region:** London (lhr). **Memory:** 512 MB. One machine.
+   - **Region:** Ashburn, US (iad). **Memory:** 512 MB. One machine.
    - It reads `fly.toml` and `Dockerfile` from the top of the repository; leave the working directory as the top.
    - **Secrets** (or "Environment variables", marked secret):
      - `ORGBOT_Discord__Token` = the bot token
      - `ORGBOT_Auth__ClientSecret` = the OAuth2 client secret
 4. **Deploy**. The first build takes a few minutes.
-5. If the bot keeps restarting with a volume error, create the volume: on the app's page, **Volumes** → **Create**,
-   name `orgbot_data`, 1 GB, region lhr (or `fly volumes create orgbot_data --size 1 --region lhr`). Then redeploy.
+5. **Create the volume before the first deploy** (or the deploy fails with "needs volumes with name orgbot_data"):
+   on the app's page, **Volumes** → **Create volume**, name `orgbot_data`, region **iad** (the same region as the
+   app's machine), 1 GB. Then deploy again.
 
 ## Way 2: From your PC with the Fly command-line tool
 
@@ -38,8 +39,8 @@ and a 1 GB volume. Check <https://fly.io/docs/about/pricing/> for the current pr
    `ORGBOT_Auth__RedirectUri` line):
 
    ```powershell
-   fly apps create ghosted-legion-orgbot
-   fly volumes create orgbot_data --size 1 --region lhr --app ghosted-legion-orgbot
+   fly apps create starcitizen-discord-orgbot
+   fly volumes create orgbot_data --size 1 --region iad --app starcitizen-discord-orgbot
    ```
 
 4. Add the secrets (real values in place of `PASTE…`, keep the quotes):
@@ -53,12 +54,12 @@ and a 1 GB volume. Check <https://fly.io/docs/about/pricing/> for the current pr
 
 ## Check it
 
-Open `https://ghosted-legion-orgbot.fly.dev/health`. You should see `{"status":"ok","discord":"Connected"}`. The bot's
+Open `https://starcitizen-discord-orgbot.fly.dev/health`. You should see `{"status":"ok","discord":"Connected"}`. The bot's
 log is on the app's page under **Logs** (or `fly logs`).
 
 ## 7. Use it
 
-- In the overlay, **Bot address** is `https://ghosted-legion-orgbot.fly.dev` (with your app name).
+- In the overlay, **Bot address** is `https://starcitizen-discord-orgbot.fly.dev` (with your app name).
 - The database starts empty on Fly, so run **`/setup start`** in Discord once and redo the admin settings, as in
   [START-HERE.md](START-HERE.md) step 6.
 
