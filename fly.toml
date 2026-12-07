@@ -1,37 +1,37 @@
-# Fly.io settings for the org bot. Deploy from the repository root (or Fly.io's "Launch from GitHub"); step by step in docs/FLY.md.
-# The bot token and client secret are NOT in here: they go in with `fly secrets set` (see docs/FLY.md).
+# fly.toml app configuration file generated for starcitizen-discord-orgbot on 2026-12-07T10:38:43Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
 
-app = "ghosted-legion-orgbot"   # your app's name: it must be unique on Fly.io, and it is your bot address below
-primary_region = "lhr"          # London
+app = 'starcitizen-discord-orgbot'
+primary_region = 'lhr'
 
 [build]
-  dockerfile = "Dockerfile"
+  dockerfile = 'Dockerfile'
 
 [env]
-  ORGBOT_Discord__GuildId = "1428914033725018254"
-  ORGBOT_Auth__ClientId = "493717180584689665"
-  # Must be https://<app name>.fly.dev/auth/callback, and the same Redirect must be in the Discord Developer Portal.
-  ORGBOT_Auth__RedirectUri = "https://ghosted-legion-orgbot.fly.dev/auth/callback"
+  ORGBOT_Auth__ClientId = '493717180584689665'
+  ORGBOT_Auth__RedirectUri = 'https://ghosted-legion-orgbot.fly.dev/auth/callback'
+  ORGBOT_Discord__GuildId = '1428914033725018254'
+
+[[mounts]]
+  source = 'orgbot_data'
+  destination = '/data'
 
 [http_service]
   internal_port = 8080
   force_https = true
-  auto_stop_machines = "off"    # a Discord bot has to stay connected: never stop it when the website is quiet
+  auto_stop_machines = 'off'
   auto_start_machines = true
   min_machines_running = 1
 
   [[http_service.checks]]
-    grace_period = "30s"
-    interval = "30s"
-    method = "GET"
-    path = "/health"
-    timeout = "5s"
-
-# The database lives here, so it survives restarts and updates.
-[[mounts]]
-  source = "orgbot_data"
-  destination = "/data"
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '30s'
+    method = 'GET'
+    path = '/health'
 
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "512mb"
+  size = 'shared-cpu-1x'
+  memory = '512mb'
