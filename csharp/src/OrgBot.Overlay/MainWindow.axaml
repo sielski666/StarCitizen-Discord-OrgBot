@@ -42,6 +42,7 @@
           </Border>
           <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2">
             <Button Classes="icon" Content="⟳" ToolTip.Tip="Reload everything" Command="{Binding RefreshCommand}" IsVisible="{Binding SignedIn}" />
+            <Button Classes="icon" Content="⏻" ToolTip.Tip="Sign out of the org bot" Command="{Binding SignOutCommand}" IsVisible="{Binding SignedIn}" />
             <Button Classes="icon" Content="—" ToolTip.Tip="Minimise" Name="MinimiseButton" />
             <Button Classes="icon close" Content="✕" ToolTip.Tip="Close the overlay" Name="CloseButton" />
           </StackPanel>
@@ -250,7 +251,7 @@
             </ScrollViewer>
           </TabItem>
 
-          <TabItem IsVisible="{Binding SignedIn}">
+          <TabItem IsVisible="{Binding ShowMeTab}">
             <TabItem.Header>
               <StackPanel VerticalAlignment="Center" Width="52">
                 <TextBlock Classes="glyph" Text="◉" />

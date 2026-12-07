@@ -168,6 +168,8 @@ public sealed class PortalTests
     {
         var vm = new MainViewModel(new OverlaySettings(), _ => { }) { HasJobs = true };
         Assert.False(vm.ShowJobsTab);
+        vm.SignedIn = true;
+        Assert.False(vm.ShowMeTab); // the Me tab is off for now too
     }
 
     [Fact]

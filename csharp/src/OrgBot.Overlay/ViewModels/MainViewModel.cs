@@ -86,7 +86,7 @@ public sealed partial class MainViewModel : ObservableObject
     private string _serverUrl;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowLogin))]
+    [NotifyPropertyChangedFor(nameof(ShowLogin), nameof(ShowMeTab))]
     private bool _signedIn;
 
     [ObservableProperty]
@@ -128,9 +128,17 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _hasJobs;
 
     /// <summary>The Jobs tab is switched off in the overlay for now. Set to true to bring it back.</summary>
-    public const bool JobsTabEnabled = false;
+    public static readonly bool JobsTabEnabled = false;
 
     public bool ShowJobsTab => JobsTabEnabled && HasJobs;
+
+    /// <summary>The Me tab (credits, rank, treasury...) is switched off in the overlay for now. True brings it back.</summary>
+    public static readonly bool MeTabEnabled = false;
+
+    public bool ShowMeTab => MeTabEnabled && SignedIn;
+
+    /// <summary>Where to land after signing in: the first tab that's switched on.</summary>
+    private int FirstTab => HasComms ? CommsTab : ShowJobsTab ? JobsTab : ShowMeTab ? AccountTab : HasPortal ? PortalTab : CommsTab;
 
     [ObservableProperty]
     private bool _hasAccount;
@@ -278,7 +286,7 @@ public sealed partial class MainViewModel : ObservableObject
             await ReloadAsync(session.Token);
             if (Tab == SignInTab)
             {
-                Tab = HasComms ? CommsTab : ShowJobsTab ? JobsTab : AccountTab;
+                Tab = FirstTab;
             }
 
             var feed = new LiveFeed(_connect);
@@ -358,13 +366,18 @@ public sealed partial class MainViewModel : ObservableObject
         UpdateJobs();
         if (!HasComms && Tab is CommsTab or VoiceTab)
         {
-            Tab = ShowJobsTab ? JobsTab : AccountTab;
+            Tab = FirstTab;
         }
     }
 
     /// <summary>The member's own numbers: credits, level, treasury, IOUs, stocks.</summary>
     private async Task RefreshMemberAsync(CancellationToken ct)
     {
+        if (!MeTabEnabled)
+        {
+            return; // nothing on screen uses these numbers while the Me tab is off
+        }
+
         var api = _api!;
         State.Account = State.IsOn("accounts") ? await api.GetAccountAsync(ct) : null;
         State.Treasury = State.IsOn("treasury") ? await api.GetTreasuryAsync(ct) : null;
