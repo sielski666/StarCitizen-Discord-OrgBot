@@ -1,0 +1,430 @@
+/*
+  The overlay's comms-device look, forced over the whole members portal inside the portal window only.
+  The real website is untouched, and so are Discord's login pages. ◐ in the portal window's title bar turns it off.
+  PortalTheme.js recolours anything this stylesheet can't reach (colours set by the site's scripts).
+*/
+
+/* ================= palette (same values as Hud.axaml) ================= */
+html, body, body * {
+  --ob-bezel-1: #272c33;
+  --ob-bezel-2: #1b1f25;
+  --ob-screen-1: #0c1115;
+  --ob-screen-2: #0a0d11;
+  --ob-solid: #151a20;
+  --ob-solid-hi: #1c222a;
+  --ob-card: rgba(255, 255, 255, 0.04);
+  --ob-card-hi: rgba(255, 255, 255, 0.07);
+  --ob-line: rgba(255, 255, 255, 0.08);
+  --ob-line-hi: rgba(255, 255, 255, 0.16);
+  --ob-text: #eceef2;
+  --ob-dim: #8e95a3;
+  --ob-kicker: #7fa9b1;
+  --ob-accent: #5ccad6;
+  --ob-accent-1: #4fc3d1;
+  --ob-accent-2: #3a9fb5;
+  --ob-accent-fill: linear-gradient(135deg, #4fc3d1 0%, #3a9fb5 100%);
+  --ob-accent-soft: linear-gradient(135deg, rgba(79, 195, 209, 0.18) 0%, rgba(58, 159, 181, 0.08) 100%);
+  --ob-amber: #ffb547;
+  --ob-good: #4ade80;
+  --ob-bad: #ff6b81;
+  --ob-sans: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --ob-mono: "Cascadia Mono", "Cascadia Code", Consolas, "DejaVu Sans Mono", monospace;
+
+  /* The members portal app's own colour settings, pointed at the overlay's palette */
+  --primary-color: #4fc3d1 !important;
+  --primary-hover: #6fd6e1 !important;
+  --secondary-color: rgba(255, 255, 255, 0.08) !important;
+  --accent: #4fc3d1 !important;
+  --accent-color: #ffb547 !important;
+  --accent-secondary: #ff6b81 !important;
+  --error-text: #ff6b81 !important;
+  --text-primary: #eceef2 !important;
+  --text-color: #eceef2 !important;
+  --text-secondary: #8e95a3 !important;
+  --text_primary: #eceef2 !important;
+  --text_secondary: #8e95a3 !important;
+  --module-bg: #151a20 !important;
+  --bg-primary: #0c1115 !important;
+  --bg-secondary: #151a20 !important;
+  --bg-tertiary: #1c222a !important;
+  --border-color: rgba(255, 255, 255, 0.08) !important;
+  --input_border: rgba(255, 255, 255, 0.1) !important;
+  --input_focus: #5ccad6 !important;
+  --shared_input_background: rgba(255, 255, 255, 0.05) !important;
+  --shared_input_text: #eceef2 !important;
+  --shared_input_border: rgba(255, 255, 255, 0.1) !important;
+  --shared_input_focus: #5ccad6 !important;
+  --shared_input_placeholder: #6b7280 !important;
+  --shared_input_disabled_background: rgba(255, 255, 255, 0.03) !important;
+  --shared_input_disabled_text: #5c626d !important;
+  --shared_card_bg: rgba(255, 255, 255, 0.04) !important;
+  --shared_card_border: rgba(255, 255, 255, 0.08) !important;
+  --shared_text_primary: #eceef2 !important;
+  --shared_text_secondary: #8e95a3 !important;
+  --shared_tooltip_background: #1d2127 !important;
+  --shared_tooltip_border: rgba(255, 255, 255, 0.16) !important;
+  --shared_tooltip_text: #eceef2 !important;
+  --shared_button_primary: linear-gradient(135deg, #4fc3d1 0%, #3a9fb5 100%) !important;
+  --shared_button_primary_bg: #3a9fb5 !important;
+  --shared_button_primary_border: transparent !important;
+  --shared_button_primary-text: #ffffff !important;
+  --shared_button_secondary: rgba(255, 255, 255, 0.08) !important;
+  --shared_button_secondary-text: #eceef2 !important;
+  --shared_button_accent: linear-gradient(135deg, #ffc45c 0%, #ff9f43 100%) !important;
+  --shared_button_accent-text: #1a0e02 !important;
+  --shared_button_cancel_action: rgba(255, 255, 255, 0.08) !important;
+  --shared_button_cancel_action-text: #eceef2 !important;
+  --shared_button_destructive: rgba(255, 107, 129, 0.16) !important;
+  --shared_button_destructive-text: #ff6b81 !important;
+  --shared_button_filter: rgba(255, 255, 255, 0.08) !important;
+  --shared_button_filter-text: #eceef2 !important;
+  --shared_badge_info: rgba(79, 195, 209, 0.16) !important;
+  --shared_badge_info-text: #5ccad6 !important;
+  --shared_badge_success: rgba(74, 222, 128, 0.14) !important;
+  --shared_badge_success-text: #4ade80 !important;
+  --shared_badge_warning: rgba(255, 181, 71, 0.16) !important;
+  --shared_badge_warning-text: #ffb547 !important;
+  --shared_badge_draft: rgba(255, 181, 71, 0.16) !important;
+  --shared_badge_draft-text: #ffb547 !important;
+  --shared_badge_locked: rgba(255, 107, 129, 0.16) !important;
+  --shared_badge_locked-text: #ff6b81 !important;
+  --shared_badge_archived: rgba(255, 255, 255, 0.08) !important;
+  --shared_badge_archived-text: #8e95a3 !important;
+  --shared_toggle_track_on: #4fc3d1 !important;
+  --shared_toggle_track_off: rgba(255, 255, 255, 0.12) !important;
+  --shared_toggle_thumb: #ffffff !important;
+  --shared_toggle_label: #eceef2 !important;
+  --shared_toggle_border: rgba(255, 255, 255, 0.12) !important;
+  --shared_toggle_focus: #5ccad6 !important;
+  --shared_role_chip_unselected: rgba(255, 255, 255, 0.06) !important;
+  --shared_role_chip_unselected-text: #eceef2 !important;
+  --shared_role_chip_selected: rgba(79, 195, 209, 0.2) !important;
+  --shared_role_chip_selected-text: #5ccad6 !important;
+  --shared_range_slider_active: #4fc3d1 !important;
+  --shared_range_slider_handle: #5ccad6 !important;
+  --shared_transfer_list_bg: #151a20 !important;
+  --shared_transfer_list_header_bg: #0c1115 !important;
+  --shared_transfer_list_border: rgba(255, 255, 255, 0.08) !important;
+  --shared_transfer_list_item_hover: rgba(255, 255, 255, 0.06) !important;
+  --shared_transfer_list_item_selected: rgba(79, 195, 209, 0.2) !important;
+  --shared_transfer_list_button: #3a9fb5 !important;
+  --shared_transfer_list_button_hover: #4fc3d1 !important;
+  --shared_add_picker_search_text: #eceef2 !important;
+  --shared_add_picker_search_focus: #5ccad6 !important;
+  --shared_add_picker_popover_border: rgba(255, 255, 255, 0.16) !important;
+  --shared_add_picker_trigger_text: #eceef2 !important;
+  --shared_add_picker_trigger_border: rgba(255, 255, 255, 0.1) !important;
+  --forms_panel_bg: rgba(255, 255, 255, 0.04) !important;
+  --forms_panel_border: rgba(255, 255, 255, 0.08) !important;
+  --forms_text: #eceef2 !important;
+  --forms_muted_text: #8e95a3 !important;
+  --forms_accent: #4fc3d1 !important;
+  --forms_button_bg: #3a9fb5 !important;
+  --forms_button_text: #ffffff !important;
+  --forms_field_border: rgba(255, 255, 255, 0.1) !important;
+  --edit-lock-banner-panel: rgba(255, 181, 71, 0.1) !important;
+  --edit-lock-banner-border: rgba(255, 181, 71, 0.35) !important;
+  --edit-lock-banner-text: #ffb547 !important;
+
+  /* WordPress theme colours */
+  --wp--preset--color--base: #eceef2 !important;
+  --wp--preset--color--contrast: #151a20 !important;
+  --wp--preset--font-family--body: var(--ob-sans) !important;
+  --wp--preset--font-family--heading: var(--ob-sans) !important;
+}
+
+:root { color-scheme: dark; }
+::selection { background: rgba(79, 195, 209, 0.35); color: #fff; }
+
+/* ================= the device: bezel around an inset screen ================= */
+html, body {
+  background: linear-gradient(180deg, var(--ob-bezel-1) 0%, var(--ob-bezel-2) 100%) fixed !important;
+  color: var(--ob-text) !important;
+}
+body { font-size: 15px !important; }
+
+/* Everything outside the portal app: no flat black or white blocks, one font, one text colour */
+body :where(:not(#armorex-portal-root, #armorex-portal-root *, img, svg, svg *, video, canvas, iframe)) {
+  background-color: transparent !important;
+  border-color: var(--ob-line) !important;
+  text-shadow: none !important;
+}
+body :where(:not(i, [class*="icon"], [class*="dashicons"], [class*="fa-"], [class*="material"], svg, svg *, code, pre, kbd)) {
+  font-family: var(--ob-sans) !important;
+}
+
+/* The page content is the "screen" */
+/* Only the page's own outer section: the portal app nests further sections inside it, which stay plain */
+html body #wp--skip-link--target, html body .wp-site-blocks > main {
+  position: relative !important;
+  margin: 0 10px !important;
+  padding-left: clamp(16px, 3vw, 40px) !important;
+  padding-right: clamp(16px, 3vw, 40px) !important;
+  min-height: calc(100vh - 120px);
+  max-width: none !important;
+  background: linear-gradient(180deg, var(--ob-screen-1) 0%, var(--ob-screen-2) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-radius: 14px !important;
+  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.65) !important;
+}
+/* Teal corner brackets on the screen, like the overlay */
+html body #wp--skip-link--target::before, html body .wp-site-blocks > main:not(#wp--skip-link--target)::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  pointer-events: none;
+  z-index: 5;
+  background:
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) top left / 14px 2px no-repeat,
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) top left / 2px 14px no-repeat,
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) top right / 14px 2px no-repeat,
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) top right / 2px 14px no-repeat,
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) bottom left / 14px 2px no-repeat,
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) bottom left / 2px 14px no-repeat,
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) bottom right / 14px 2px no-repeat,
+    linear-gradient(var(--ob-accent-1), var(--ob-accent-1)) bottom right / 2px 14px no-repeat;
+  opacity: 0.55;
+}
+
+/* Header and footer sit on the bezel */
+html body header, html body .wp-site-blocks > header,
+html body header > .wp-block-group, html body header .wp-block-group.has-background {
+  background: transparent !important;
+  border: 0 !important;
+}
+html body footer, html body .wp-site-blocks > footer {
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--ob-dim) !important;
+  font-size: 12px !important;
+}
+html body footer :where(p, span, li, div, a) { color: var(--ob-dim) !important; font-family: var(--ob-mono) !important; letter-spacing: 0.04em; }
+
+/* ================= menus look like the overlay's tabs ================= */
+html body nav a, html body .wp-block-navigation a, html body .wp-block-navigation-item__content,
+html body .shared-tab, html body [role="tab"] {
+  font-family: var(--ob-mono) !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  text-decoration: none !important;
+  color: var(--ob-dim) !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  padding: 6px 8px !important;
+  transition: color 0.15s, background-color 0.15s;
+}
+html body .wp-block-navigation .wp-block-navigation__container { gap: 6px !important; flex-wrap: nowrap !important; }
+html body .wp-block-navigation-item { white-space: nowrap !important; }
+html body nav a:hover, html body .wp-block-navigation a:hover, html body .shared-tab:hover, html body [role="tab"]:hover {
+  color: var(--ob-text) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+html body nav .current-menu-item > a, html body nav a[aria-current="page"], html body .wp-block-navigation .current-menu-item > a,
+html body .shared-tab[aria-selected="true"], html body .shared-tab.is-selected, html body .shared-tab--active,
+html body [role="tab"][aria-selected="true"] {
+  color: var(--ob-accent) !important;
+  background: rgba(79, 195, 209, 0.1) !important;
+  box-shadow: inset 0 -2px 0 var(--ob-accent-1) !important;
+}
+html body .wp-block-navigation__submenu-container, html body .wp-block-navigation__responsive-container.is-menu-open {
+  background: var(--ob-bezel-2) !important;
+  border: 1px solid var(--ob-line-hi) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5) !important;
+}
+html body .wp-block-social-link a, html body .wp-block-social-links a { color: var(--ob-dim) !important; }
+html body .wp-block-social-link a:hover { color: var(--ob-accent) !important; }
+
+/* ================= text ================= */
+html body h1, html body h2, html body h3 {
+  font-family: var(--ob-sans) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+html body h1 { font-size: clamp(26px, 3vw, 34px) !important; }
+html body h2 { font-size: clamp(21px, 2.4vw, 26px) !important; }
+html body h3 { font-size: 19px !important; }
+/* Small headings and labels are the overlay's mono "kickers" */
+html body h4, html body h5, html body h6, html body legend, html body th, html body label,
+html body [class*="kicker"], html body [class*="eyebrow"] {
+  font-family: var(--ob-mono) !important;
+  font-weight: 700 !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: var(--ob-kicker) !important;
+}
+html body p, html body li, html body td, html body dd { line-height: 1.55; }
+html body small, html body .description, html body figcaption, html body time, html body [class*="muted"] {
+  color: var(--ob-dim) !important;
+}
+html body a { color: var(--ob-accent) !important; text-decoration-color: rgba(92, 202, 214, 0.35) !important; }
+html body a:hover { color: #8fe2ea !important; }
+html body hr { border: 0 !important; border-top: 1px solid var(--ob-line) !important; background: none !important; }
+html body code, html body pre, html body kbd {
+  font-family: var(--ob-mono) !important;
+  background: rgba(0, 0, 0, 0.35) !important;
+  color: var(--ob-accent) !important;
+  border: 1px solid var(--ob-line) !important;
+  border-radius: 6px !important;
+}
+html body blockquote {
+  border: 0 !important;
+  border-left: 2px solid var(--ob-accent-1) !important;
+  background: var(--ob-card) !important;
+  border-radius: 0 10px 10px 0 !important;
+  padding: 12px 16px !important;
+}
+
+/* ================= cards ================= */
+html body main .wp-block-group.has-background, html body .wp-block-column.has-background,
+html body main fieldset, html body main details,
+html body [class*="card"]:not([class*="card__"]):not(img), html body [class*="panel"]:not([class*="panel__"]),
+html body [class*="tile"]:not([class*="tile__"]), html body [class*="widget"]:not([class*="widget__"]),
+html body .shared-modal-async-section, html body .aex-public-form-surface, html body .aex-public-form-confirmation,
+html body .transfer-list, html body .module-header-shared {
+  background-color: var(--ob-card) !important;
+  border: 1px solid var(--ob-line) !important;
+  border-radius: 10px !important;
+  color: var(--ob-text) !important;
+  box-shadow: none !important;
+}
+/* The portal's module headers ("Knowledge Base", "Loot Split"...) are cards with room inside */
+html body .module-header-shared { padding: 16px 20px !important; }
+
+html body [class*="card"]:not([class*="card__"]):hover, html body [class*="tile"]:not([class*="tile__"]):hover {
+  background-color: var(--ob-card-hi) !important;
+  border-color: var(--ob-line-hi) !important;
+}
+/* The overlay's teal "hero" card: login prompts and sign-in panels */
+html body [class*="login-prompt"], html body .aex-public-form-auth-panel, html body .aex-public-form-identity {
+  background: var(--ob-accent-soft) !important;
+  border: 1px solid rgba(79, 195, 209, 0.22) !important;
+  border-radius: 12px !important;
+  color: var(--ob-text) !important;
+  box-shadow: none !important;
+}
+html body [class*="login-prompt"] :where(p, h1, h2, h3, h4, span) { color: var(--ob-text) !important; }
+/* The site's picture panels keep their pictures */
+html body [style*="background-image"], html body .wp-block-cover { border-radius: 12px !important; overflow: hidden; }
+html body .wp-block-cover__background, html body .wp-block-cover .has-background-dim { background-color: rgba(10, 13, 17, 0.55) !important; }
+/* Text columns over the pictures keep a solid backing so they stay readable */
+html body [class*="aex-"][class*="column"], html body [class*="aex-"][class*="form"]:not(form):not([class*="__"]) {
+  background-color: rgba(12, 17, 21, 0.92) !important;
+  border-radius: 12px !important;
+}
+
+/* Pop-ups and menus stay solid */
+html body .shared-modal, html body [role="dialog"], html body [role="menu"], html body [role="listbox"],
+html body .dropdown-select, html body .autocomplete-dropdown, html body .shared-tooltip__content {
+  background: linear-gradient(180deg, var(--ob-bezel-1) 0%, var(--ob-bezel-2) 100%) !important;
+  color: var(--ob-text) !important;
+  border: 1px solid var(--ob-line-hi) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6) !important;
+}
+html body .shared-tooltip__content { border-radius: 8px !important; }
+html body .shared-tooltip__content::after { background: var(--ob-bezel-2) !important; border-color: var(--ob-line-hi) !important; }
+
+/* Badges and chips are the overlay's mono pills */
+html body .shared-badge, html body [class*="badge"]:not([class*="badge__"]), html body [class*="chip"]:not([class*="chip__"]),
+html body [class*="pill"]:not([class*="pill__"]) {
+  font-family: var(--ob-mono) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase;
+  border-radius: 6px !important;
+  padding: 3px 8px !important;
+  line-height: 1.3 !important;
+}
+
+/* Avatars are round like the overlay's */
+html body [class*="avatar"] img, html body img[class*="avatar"] { border-radius: 50% !important; }
+/* A black logo would vanish on the dark screen */
+html body img[src*="logo-black"] { filter: invert(1) brightness(1.1); }
+
+/* ================= buttons ================= */
+html body button, html body .wp-element-button, html body .wp-block-button__link, html body input[type="submit"],
+html body input[type="button"], html body .button, html body [role="button"]:not([role="tab"]), html body .shared-button--primary {
+  background: var(--ob-accent-fill) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  font-family: var(--ob-sans) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: filter 0.15s ease;
+}
+html body button:hover, html body .wp-element-button:hover, html body .wp-block-button__link:hover,
+html body input[type="submit"]:hover, html body .button:hover, html body .shared-button:hover {
+  filter: brightness(1.15);
+}
+html body button:disabled, html body input:disabled, html body .shared-button:disabled { filter: grayscale(1) brightness(0.6); }
+/* Quiet buttons stay glassy grey, like the overlay's ordinary buttons */
+html body .is-style-outline .wp-block-button__link, html body button.secondary, html body .button-secondary,
+html body .shared-button--secondary, html body .shared-button--filter, html body .shared-button--cancel,
+html body .shared-button--ghost, html body .autocomplete-clear-btn,
+html body .wp-block-navigation__responsive-container-open, html body .wp-block-navigation__responsive-container-close {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--ob-text) !important;
+}
+html body .shared-icon-button, html body .wp-block-navigation-submenu__toggle, html body button.shared-tab, html body button[role="tab"] {
+  background: transparent !important;
+  color: var(--ob-dim) !important;
+}
+html body .shared-button--destructive, html body .shared-button--danger {
+  background: rgba(255, 107, 129, 0.16) !important;
+  color: var(--ob-bad) !important;
+}
+
+/* ================= inputs ================= */
+html body input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+html body select, html body textarea, html body .shared-input, html body .shared-textarea, html body .autocomplete-input {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--ob-text) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 10px !important;
+  font-family: var(--ob-sans) !important;
+  box-shadow: none !important;
+}
+html body input::placeholder, html body textarea::placeholder { color: #6b7280 !important; }
+html body input:focus, html body select:focus, html body textarea:focus {
+  outline: none !important;
+  border-color: var(--ob-accent) !important;
+  box-shadow: 0 0 0 3px rgba(79, 195, 209, 0.18) !important;
+}
+html body input[type="checkbox"], html body input[type="radio"], html body input[type="range"], html body progress {
+  accent-color: var(--ob-accent-1);
+}
+html body option { background: var(--ob-bezel-2) !important; color: var(--ob-text) !important; }
+
+/* ================= tables ================= */
+html body table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  border: 1px solid var(--ob-line) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  background: var(--ob-card) !important;
+}
+html body th { background: rgba(255, 255, 255, 0.04) !important; border-color: var(--ob-line) !important; }
+html body td { border-color: var(--ob-line) !important; background: transparent !important; }
+html body tr:hover td { background: rgba(255, 255, 255, 0.03) !important; }
+
+/* ================= progress bars ================= */
+html body .shared-progress [class*="fill"], html body progress::-webkit-progress-value { background: var(--ob-accent-fill) !important; }
+
+/* ================= scrollbars ================= */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(92, 202, 214, 0.45); }

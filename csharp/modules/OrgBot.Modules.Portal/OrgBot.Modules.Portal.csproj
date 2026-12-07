@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Add-on: a link to the org's members website, in the Org Menu and as a tab in the overlay app. -->
+  <PropertyGroup>
+    <RootNamespace>OrgBot.Modules.Portal</RootNamespace>
+  </PropertyGroup>
+
+</Project>

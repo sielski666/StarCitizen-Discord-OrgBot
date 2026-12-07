@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Add-on: org treasury (manual aUEC balance with a full history of changes). -->
+  <PropertyGroup>
+    <RootNamespace>OrgBot.Modules.Treasury</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.100" />
+  </ItemGroup>
+
+</Project>

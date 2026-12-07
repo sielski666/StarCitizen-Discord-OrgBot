@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Add-on: member accounts (Org Credits, reputation, levels, tiers and tier roles). -->
+  <PropertyGroup>
+    <RootNamespace>OrgBot.Modules.Accounts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.100" />
+  </ItemGroup>
+
+</Project>

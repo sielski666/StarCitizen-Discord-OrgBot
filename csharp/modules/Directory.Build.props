@@ -1,0 +1,24 @@
+<Project>
+  <!--
+    Shared settings for add-on modules.
+    Every project under modules/ is built as a drop-in plugin:
+      * output goes to artifacts/modules/<ProjectName>/ so the host can find it
+      * OrgBot.Abstractions is referenced but NOT copied (the host provides it),
+        which keeps IBotModule the same type on both sides of the plugin boundary
+  -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>$(RepoRoot)artifacts/modules/$(MSBuildProjectName)/</OutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="$(RepoRoot)src/OrgBot.Abstractions/OrgBot.Abstractions.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+</Project>
