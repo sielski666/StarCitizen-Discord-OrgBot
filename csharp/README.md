@@ -235,7 +235,8 @@ Tokens last 7 days (`Auth:TokenLifetime`). Redirects are limited to loopback add
 
 ## The overlay app (`src/OrgBot.Overlay`)
 
-A see-through window that sits on top of Star Citizen. Run the game in **Borderless** mode, or the game draws over it.
+A see-through window that sits on top of Star Citizen, styled like a comms handset, with its tabs in a slim row across
+the top. Run the game in **Borderless** mode, or the game draws over it.
 
 - **Comms:** pick a channel, read it live and reply. Replies appear in Discord under your own name. Unread counts are on
   the tab, and a pop-up and a chime come when someone @mentions you. Press 🔔 on a channel to get a pop-up for every message.

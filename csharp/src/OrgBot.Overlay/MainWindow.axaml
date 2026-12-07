@@ -58,21 +58,19 @@
         <Path Data="M0,0 L0,9 L9,9" Stroke="#664FC3D1" StrokeThickness="1.5" Margin="6" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False" />
         <Path Data="M9,0 L9,9 L0,9" Stroke="#664FC3D1" StrokeThickness="1.5" Margin="6" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False" />
 
-        <!-- Tabs down the side. The bot's tabs show once signed in; the portal works without the bot. -->
-        <TabControl TabStripPlacement="Left" SelectedIndex="{Binding Tab}">
+        <!-- Tabs in a slim row across the top. The bot's tabs show once signed in; the portal works without the bot. -->
+        <TabControl TabStripPlacement="Top" SelectedIndex="{Binding Tab}">
 
           <TabItem IsVisible="{Binding HasComms}">
             <TabItem.Header>
-              <Panel Width="52" Height="52">
-                <StackPanel VerticalAlignment="Center">
-                  <TextBlock Classes="glyph" Text="✉" />
-                  <TextBlock Classes="label" Text="COMMS" />
-                </StackPanel>
-                <Border Classes="badge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Classes="glyph" Text="✉" />
+                <TextBlock Classes="label" Text="COMMS" />
+                <Border Classes="badge" VerticalAlignment="Center"
                         IsVisible="{Binding UnreadBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                   <TextBlock Text="{Binding UnreadBadge}" />
                 </Border>
-              </Panel>
+              </StackPanel>
             </TabItem.Header>
 
             <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="10,8,12,12">
@@ -146,7 +144,7 @@
 
           <TabItem IsVisible="{Binding HasComms}">
             <TabItem.Header>
-              <StackPanel VerticalAlignment="Center" Width="52">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <TextBlock Classes="glyph" Text="🔊" />
                 <TextBlock Classes="label" Text="VOICE" />
               </StackPanel>
@@ -200,16 +198,14 @@
 
           <TabItem IsVisible="{Binding ShowJobsTab}">
             <TabItem.Header>
-              <Panel Width="52" Height="52">
-                <StackPanel VerticalAlignment="Center">
-                  <TextBlock Classes="glyph" Text="◆" />
-                  <TextBlock Classes="label" Text="JOBS" />
-                </StackPanel>
-                <Border Classes="badge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Classes="glyph" Text="◆" />
+                <TextBlock Classes="label" Text="JOBS" />
+                <Border Classes="badge" VerticalAlignment="Center"
                         IsVisible="{Binding JobsBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                   <TextBlock Text="{Binding JobsBadge}" />
                 </Border>
-              </Panel>
+              </StackPanel>
             </TabItem.Header>
             <ScrollViewer Margin="10,8,12,12">
               <StackPanel Spacing="8">
@@ -253,7 +249,7 @@
 
           <TabItem IsVisible="{Binding ShowMeTab}">
             <TabItem.Header>
-              <StackPanel VerticalAlignment="Center" Width="52">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <TextBlock Classes="glyph" Text="◉" />
                 <TextBlock Classes="label" Text="ME" />
               </StackPanel>
@@ -296,7 +292,7 @@
           <!-- Sign in to the org bot -->
           <TabItem IsVisible="{Binding ShowLogin}">
             <TabItem.Header>
-              <StackPanel VerticalAlignment="Center" Width="52">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <TextBlock Classes="glyph" Text="⇄" />
                 <TextBlock Classes="label" Text="LINK" />
               </StackPanel>
@@ -326,7 +322,7 @@
           <!-- The org's members website. Opens in its own window: no bot needed. -->
           <TabItem IsVisible="{Binding HasPortal}">
             <TabItem.Header>
-              <StackPanel VerticalAlignment="Center" Width="52">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <TextBlock Classes="glyph" Text="◈" />
                 <TextBlock Classes="label" Text="PORTAL" />
               </StackPanel>
@@ -353,7 +349,7 @@
         </TabControl>
 
         <!-- Pop-ups -->
-        <ItemsControl ItemsSource="{Binding Toasts}" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,4,12,0" Width="290">
+        <ItemsControl ItemsSource="{Binding Toasts}" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,44,12,0" Width="290">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:ToastItem">
               <Button Padding="0" Margin="0,0,0,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
