@@ -26,7 +26,8 @@ public static class StocksViews
             .AddField("Worth", $"{holding.Shares * s.Price:N0} aUEC", inline: true)
             .AddField("Your Org Credits", credits is { } c ? $"{c:N0}" : "Accounts feature is off", inline: true)
             .WithFooter($"Buying pushes the price up, selling pushes it down (at most {market.Options.DailyMoveCapBps / 100.0:0.#}% a day). " +
-                        "Cash-outs are paid in aUEC by Finance.");
+                        "Cash-outs are paid in aUEC by Finance. In-game only: stocks and Org Credits have no real-world value " +
+                        "and can't be bought or sold for real money.");
 
         var components = new ComponentBuilder()
             .WithButton("Buy stocks", Id("form", "buy"), ButtonStyle.Success, disabled: credits is null, row: 0)

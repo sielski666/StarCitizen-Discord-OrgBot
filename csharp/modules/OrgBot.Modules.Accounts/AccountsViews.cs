@@ -59,7 +59,8 @@ public static class AccountsViews
             .AddField("Level", $"{account.Level}", inline: true)
             .AddField("Tier", account.Tier.Display, inline: true)
             .AddField("Next level", $"{account.ReputationToNextLevel:N0} more reputation", inline: true)
-            .WithFooter("Earn reputation by finishing jobs. Higher tiers unlock more jobs.");
+            .WithFooter("Earn reputation by finishing jobs. Higher tiers unlock more jobs. " +
+                        "Org Credits are in-game only and have no real-world value.");
         if (description.Length > 0)
         {
             embed.WithDescription(description);

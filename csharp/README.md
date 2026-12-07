@@ -110,6 +110,7 @@ publish/
     └── OrgBot.Modules.Treasury/
 ```
 
+**First time? Follow the checklist in [docs/START-HERE.md](docs/START-HERE.md).**
 **To let members sign in to the overlay, follow [docs/HOSTING.md](docs/HOSTING.md)**: a free tunnel from your own PC
 for testing, or an always-on server with HTTPS.
 
