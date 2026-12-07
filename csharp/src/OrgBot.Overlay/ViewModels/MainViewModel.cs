@@ -7,10 +7,13 @@ using OrgBot.Overlay.Platform;
 
 namespace OrgBot.Overlay.ViewModels;
 
-/// <summary>The whole overlay: sign-in, then four tabs (Comms, Voice, Jobs, Account) and pop-ups.</summary>
+/// <summary>
+/// The whole overlay: the org bot's tabs (Comms, Voice, Jobs, Me) once signed in, the sign-in tab before that, the
+/// Portal tab (works without the bot), and pop-ups.
+/// </summary>
 public sealed partial class MainViewModel : ObservableObject
 {
-    public const int CommsTab = 0, VoiceTab = 1, JobsTab = 2, AccountTab = 3;
+    public const int CommsTab = 0, VoiceTab = 1, JobsTab = 2, AccountTab = 3, SignInTab = 4, PortalTab = 5;
 
     private readonly OverlaySettings _settings;
     private readonly Action<OverlaySettings> _save;
@@ -29,6 +32,37 @@ public sealed partial class MainViewModel : ObservableObject
         _connect = connect ?? LiveFeed.ConnectAsync;
         _serverUrl = settings.ServerUrl;
         State.LoudChannels.UnionWith(settings.LoudChannels);
+        // Signed-in members land on their channels once connected; everyone else starts on the portal.
+        _tab = HasPortal && settings.SavedToken is null ? PortalTab : SignInTab;
+    }
+
+    // ---- members portal (works without the bot) ------------------------------------------------------------------
+
+    public bool HasPortal => _settings.PortalAddress is not null;
+
+    public string PortalName => _settings.PortalName;
+
+    public string PortalHost => _settings.PortalAddress?.Host ?? "";
+
+    /// <summary>The window opens the portal window when this fires.</summary>
+    public event Action? PortalRequested;
+
+    [RelayCommand]
+    private void OpenPortal()
+    {
+        if (HasPortal)
+        {
+            PortalRequested?.Invoke();
+        }
+    }
+
+    [RelayCommand]
+    private void OpenPortalInBrowser()
+    {
+        if (_settings.PortalAddress is { } address)
+        {
+            LoopbackLogin.OpenInBrowser(address);
+        }
     }
 
     public OverlayState State { get; } = new();
@@ -236,6 +270,11 @@ public sealed partial class MainViewModel : ObservableObject
             SignedIn = true;
             LoginMessage = null;
             await ReloadAsync(session.Token);
+            if (Tab == SignInTab)
+            {
+                Tab = HasComms ? CommsTab : HasJobs ? JobsTab : AccountTab;
+            }
+
             var feed = new LiveFeed(_connect);
             feed.FrameReceived += frame => Dispatcher.UIThread.Post(() => OnFrame(frame));
             feed.StateChanged += state => Dispatcher.UIThread.Post(() => OnFeedState(state));
@@ -266,6 +305,14 @@ public sealed partial class MainViewModel : ObservableObject
         _api?.Http.Dispose();
         _api = null;
         SignedIn = false;
+        HasComms = false;
+        HasJobs = false;
+        HasAccount = false;
+        if (Tab != PortalTab)
+        {
+            Tab = SignInTab;
+        }
+
         Status = "OFFLINE";
         LoginMessage = message;
         Channels.Clear();

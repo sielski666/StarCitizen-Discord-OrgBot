@@ -35,6 +35,40 @@ public sealed class OverlaySettings
     /// <summary>The game's process name, without ".exe".</summary>
     public string GameProcess { get; set; } = "StarCitizen";
 
+    /// <summary>The members website on the Portal tab. Works without the org bot: members log in on the site itself.</summary>
+    public string PortalName { get; set; } = "ArmorEx Members Portal";
+
+    /// <summary>Only https addresses are opened. Empty hides the Portal tab.</summary>
+    public string PortalUrl { get; set; } = "https://armorex.org/members/";
+
+    public double PortalLeft { get; set; } = 480;
+
+    public double PortalTop { get; set; } = 80;
+
+    public double PortalWidth { get; set; } = 1000;
+
+    public double PortalHeight { get; set; } = 760;
+
+    [JsonIgnore]
+    public Uri? PortalAddress => PortalAddressOf(PortalUrl);
+
+    /// <summary>"armorex.org/members" → https://armorex.org/members. Null for anything that isn't https.</summary>
+    public static Uri? PortalAddressOf(string? url)
+    {
+        var text = url?.Trim() ?? "";
+        if (text.Length == 0)
+        {
+            return null;
+        }
+
+        if (!text.Contains("://", StringComparison.Ordinal))
+        {
+            text = "https://" + text;
+        }
+
+        return Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.Host.Contains('.') ? uri : null;
+    }
+
     public string? LastChannelId { get; set; }
 
     public List<string> LoudChannels { get; set; } = [];

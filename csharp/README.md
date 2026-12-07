@@ -217,6 +217,14 @@ The backend for the in-game overlay app. It mirrors Discord permissions, so memb
 
 Who is *speaking* isn't visible to bots, so the overlay shows who is in each channel but not who is talking.
 
+### Members Portal (`portal`)
+A **Members Portal** button in the Org Menu that opens the org's members website (by default the
+[ArmorEx Members Portal](https://armorex.org/members/), set in `Modules:Settings:portal`). Admins change it under
+**Admin** → **Members Portal** → **Settings** → **Change portal**. Only `https://` addresses are accepted. Members log in on
+the site itself; the bot never sees those logins. `GET /portal/api` returns `{ name, url }` for signed-in members.
+
+The overlay's **Portal** tab doesn't need this add-on, or the bot at all: see below.
+
 ### Member sign-in (core)
 1. The overlay app opens `/auth/login?redirect=http://127.0.0.1:<port>/done` in the browser.
 2. Discord asks the member to approve. Only the `identify` scope is used, so the app gets no access to their messages or servers.
@@ -234,6 +242,11 @@ A see-through window that sits on top of Star Citizen. Run the game in **Borderl
 - **Voice:** who is in which voice channel, with mute and deafen. Audio stays in Discord.
 - **Jobs:** open jobs and events, with Join and Leave buttons. Jobs above your level say so.
 - **Me:** your level and progress, Org Credits, reputation, IOUs owed to you, stocks, and the org treasury.
+- **Portal:** the org's members website (the [ArmorEx Members Portal](https://armorex.org/members/) by default) in its own
+  window on top of the game. It **works without the bot**: no sign-in to the overlay, just **Login with Discord** on the
+  site, which is remembered next time. It uses Microsoft Edge WebView2, which is built into Windows 10 and 11, and
+  **Open in my browser** is always there as a fallback. Change `PortalName` and `PortalUrl` in `settings.json` for
+  another site (https only), or empty `PortalUrl` to hide the tab. The portal window hides with F9 and auto-hide.
 - **F10** switches between *click-through* (the mouse goes to the game) and *interactive* (use the overlay). Drag the
   header to move it, the corner to resize it, and **GLASS − / +** to make it more or less see-through.
 - **F9** hides or shows the whole overlay.

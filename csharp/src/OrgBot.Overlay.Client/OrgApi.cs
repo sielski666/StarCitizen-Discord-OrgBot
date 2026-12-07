@@ -54,7 +54,7 @@ public sealed class OrgApi(HttpClient http)
     private async Task<T?> GetAsync<T>(string path, CancellationToken ct) where T : class
     {
         using var response = await http.GetAsync(path, ct);
-        if (response.StatusCode == HttpStatusCode.NotFound)
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.NoContent)
         {
             return null;
         }

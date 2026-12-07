@@ -21,6 +21,7 @@ public sealed partial class MainWindow : Window
     private bool _gameRunning;
     private int _gameCheckCountdown;
     private readonly int _ownProcessId = Environment.ProcessId;
+    private PortalWindow? _portal;
 
     // For the XAML previewer.
     public MainWindow() : this(new MainViewModel(new OverlaySettings(), _ => { }), new OverlaySettings())
@@ -59,6 +60,7 @@ public sealed partial class MainWindow : Window
         CloseButton.Click += (_, _) => Close();
 
         vm.MessagesChanged += ScrollToNewest;
+        vm.PortalRequested += ShowPortal;
         Frame.SizeChanged += (_, e) => ShapeFrame(e.NewSize);
         _keyPoll.Tick += (_, _) => PollToggleKey();
     }
@@ -70,22 +72,47 @@ public sealed partial class MainWindow : Window
         await _vm.StartAsync();
     }
 
-    protected override void OnClosing(WindowClosingEventArgs e)
+    /// <summary>Opens the members portal, or brings it back to the front if it's already open.</summary>
+    private void ShowPortal()
     {
-        _keyPoll.Stop();
-        _settings.Left = Position.X;
-        _settings.Top = Position.Y;
-        _settings.Width = Width;
-        _settings.Height = Height;
-        _settings.Opacity = Opacity;
+        if (_portal is { } open)
+        {
+            open.WindowState = WindowState.Normal;
+            open.Activate();
+            return;
+        }
+
+        _portal = new PortalWindow(_settings);
+        _portal.Closed += (_, _) =>
+        {
+            _portal = null;
+            SaveSettings();
+        };
+        _portal.Show();
+    }
+
+    private void SaveSettings()
+    {
         try
         {
             _settings.Save();
         }
         catch (IOException)
         {
-            // Not worth blocking the close over.
+            // Not worth interrupting anyone over; it's saved again on close.
         }
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        _keyPoll.Stop();
+        _portal?.Close();
+        _settings.Left = Position.X;
+        _settings.Top = Position.Y;
+        _settings.Width = Width;
+        _settings.Height = Height;
+        _settings.Opacity = Opacity;
+        SaveSettings();
 
         base.OnClosing(e);
     }
@@ -132,6 +159,11 @@ public sealed partial class MainWindow : Window
         }
 
         _shown = shown;
+        if (_portal?.TryGetPlatformHandle()?.Handle is { } portalHandle && !WindowsOverlay.SetShown(portalHandle, shown))
+        {
+            _portal.Opacity = shown ? 1 : 0;
+        }
+
         var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
         if (!WindowsOverlay.SetShown(handle, shown))
         {

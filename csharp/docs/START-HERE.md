@@ -72,6 +72,9 @@ The bot starts with a fresh database, so set it up once:
 
 ## 7. Sign in from the overlay
 
+(The **Portal** tab works without any of this. Members who only want the ArmorEx portal just run the overlay.)
+
+
 - [ ] Run `OrgBotOverlay.exe` (SmartScreen: **More info** → **Run anyway**).
 - [ ] Paste the tunnel address into **Bot address** → **Sign in with Discord** → **Authorize** in the browser.
 - [ ] Channels, voice, jobs and your account appear.
@@ -85,6 +88,8 @@ The bot starts with a fresh database, so set it up once:
 - [ ] **F10**: click-through ↔ interactive.
 - [ ] **F9**: hide ↔ show.
 - [ ] Alt-tab out of the game: the overlay hides. Back in: it returns.
+- [ ] **Portal** tab → **Open the portal** → **Login with Discord** on the site. The ArmorEx Members Portal loads in its
+      own window. Close it and open it again: you should still be logged in. Press F9: it hides with the overlay.
 - [ ] Ask one other member to sign in with the same address.
 
 Write down anything that doesn't work, with what you pressed and what you saw (a screenshot of the bot window helps).

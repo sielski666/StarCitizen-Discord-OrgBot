@@ -53,6 +53,7 @@ public sealed class HostTests : IDisposable
         Assert.Contains("accounts", ids);
         Assert.Contains("bonds", ids);
         Assert.Contains("stocks", ids);
+        Assert.Contains("portal", ids);
         Assert.All(addons!, a => Assert.True(a.GetProperty("active").GetBoolean()));
     }
 
@@ -61,6 +62,7 @@ public sealed class HostTests : IDisposable
     [InlineData("/overlay/api/voice")]
     [InlineData("/jobs/api/open")]
     [InlineData("/treasury/api/status")]
+    [InlineData("/portal/api")]
     [InlineData("/auth/me")]
     public async Task Module_endpoints_need_a_signed_in_member(string path)
     {
@@ -199,7 +201,7 @@ public sealed class HostTests : IDisposable
             "bonds:redeem", "bonds:redeem-all", "bonds:list",
             "stocks:form:buy", "stocks:mine", "stocks:withdraw", "stocks:market", "stocks:queue", "stocks:open", "stocks:controls",
             "stocks:nudge:-100", "stocks:approve:3", "stocks:paid:3", "stocks:reject:3", "stocks:set-cashout-channel",
-            "stocks:clear-cashout-channel",
+            "stocks:clear-cashout-channel", "portal:edit", "portal:reset",
         ];
         var buttonPatterns = interactions.ComponentCommands.Select(c => c.Name).ToList();
         var formPatterns = interactions.ModalCommands.Select(c => c.Name).ToList();
@@ -207,9 +209,9 @@ public sealed class HostTests : IDisposable
         Assert.All(new[]
         {
             "jobs:post-form:job:general", "jobs:post-event:mining:3", "jobs:template-name:12", "treasury:submit:deposit",
-            "accounts:adjust:give:42", "stocks:submit:buy", "stocks:reject-why:3",
+            "accounts:adjust:give:42", "stocks:submit:buy", "stocks:reject-why:3", "portal:save",
         }, id => Assert.Single(formPatterns, p => Matches(p, id)));
-        Assert.All(buttonPatterns.Concat(formPatterns), p => Assert.Matches("^(core|jobs|treasury|accounts|bonds|stocks):", p)); // every id names its owner
+        Assert.All(buttonPatterns.Concat(formPatterns), p => Assert.Matches("^(core|jobs|treasury|accounts|bonds|stocks|portal):", p)); // every id names its owner
     }
 
     /// <summary>Discord.Net's wildcard rule: '*' stands for one chunk without spaces.</summary>

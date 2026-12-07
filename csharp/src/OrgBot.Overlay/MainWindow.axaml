@@ -46,30 +46,8 @@
 
       <Panel Grid.Row="1">
 
-        <!-- Sign in -->
-        <StackPanel IsVisible="{Binding ShowLogin}" Margin="22,0" VerticalAlignment="Center" Spacing="14">
-          <Panel Width="60" Height="56" HorizontalAlignment="Left">
-            <Path Data="M15,1 L45,1 L59,28 L45,55 L15,55 L1,28 Z" Fill="#264FE3FF" Stroke="{StaticResource HudAccent}" StrokeThickness="2"
-                  Effect="drop-shadow(0 0 12 #AA4FE3FF)" />
-            <TextBlock Text="◢" FontSize="22" Foreground="{StaticResource HudAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Panel>
-          <TextBlock Classes="kicker" Text="SECURE UPLINK" />
-          <TextBlock Classes="big" Text="Welcome aboard" Margin="0,-8,0,0" />
-          <TextBlock Classes="dim" FontSize="12.5" TextWrapping="Wrap"
-                     Text="Your org's channels, voice, jobs and account, right on top of the game. Enter the bot's address; your admin has it." />
-          <TextBox Text="{Binding ServerUrl}" Watermark="Bot address, e.g. orgbot.example.com" />
-          <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="14,11"
-                  Content="Sign in with Discord" Command="{Binding SignInCommand}" />
-          <TextBlock Classes="amber" FontSize="12" TextWrapping="Wrap" Text="{Binding LoginMessage}"
-                     IsVisible="{Binding LoginMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          <Border Classes="card" Padding="12,10">
-            <TextBlock Classes="dim" TextWrapping="Wrap"
-                       Text="Tip: run Star Citizen in Borderless mode so the overlay shows on top. Press F10 to switch between the game and the overlay." />
-          </Border>
-        </StackPanel>
-
-        <!-- Signed in: tabs down the side -->
-        <TabControl IsVisible="{Binding SignedIn}" TabStripPlacement="Left" SelectedIndex="{Binding Tab}">
+        <!-- Tabs down the side. The bot's tabs show once signed in; the portal works without the bot. -->
+        <TabControl TabStripPlacement="Left" SelectedIndex="{Binding Tab}">
 
           <TabItem IsVisible="{Binding HasComms}">
             <TabItem.Header>
@@ -261,7 +239,7 @@
             </ScrollViewer>
           </TabItem>
 
-          <TabItem>
+          <TabItem IsVisible="{Binding SignedIn}">
             <TabItem.Header>
               <StackPanel VerticalAlignment="Center" Width="52">
                 <TextBlock Classes="glyph" Text="◉" />
@@ -300,6 +278,65 @@
                 <TextBlock Classes="dim" TextWrapping="Wrap" IsVisible="{Binding !HasAccount}"
                            Text="Your org hasn't switched on accounts, the treasury, IOUs or stocks." />
                 <Button Content="Sign out" HorizontalAlignment="Left" Command="{Binding SignOutCommand}" />
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+          <!-- Sign in to the org bot -->
+          <TabItem IsVisible="{Binding ShowLogin}">
+            <TabItem.Header>
+              <StackPanel VerticalAlignment="Center" Width="52">
+                <TextBlock Classes="glyph" Text="⇄" />
+                <TextBlock Classes="label" Text="LINK" />
+              </StackPanel>
+            </TabItem.Header>
+            <ScrollViewer>
+        <StackPanel Margin="18,0" VerticalAlignment="Center" Spacing="14">
+          <Panel Width="60" Height="56" HorizontalAlignment="Left">
+            <Path Data="M15,1 L45,1 L59,28 L45,55 L15,55 L1,28 Z" Fill="#264FE3FF" Stroke="{StaticResource HudAccent}" StrokeThickness="2"
+                  Effect="drop-shadow(0 0 12 #AA4FE3FF)" />
+            <TextBlock Text="◢" FontSize="22" Foreground="{StaticResource HudAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Panel>
+          <TextBlock Classes="kicker" Text="SECURE UPLINK" />
+          <TextBlock Classes="big" Text="Welcome aboard" Margin="0,-8,0,0" />
+          <TextBlock Classes="dim" FontSize="12.5" TextWrapping="Wrap"
+                     Text="Your org's channels, voice, jobs and account, right on top of the game. Enter the bot's address; your admin has it. The Portal tab works without this." />
+          <TextBox Text="{Binding ServerUrl}" Watermark="Bot address, e.g. orgbot.example.com" />
+          <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="14,11"
+                  Content="Sign in with Discord" Command="{Binding SignInCommand}" />
+          <TextBlock Classes="amber" FontSize="12" TextWrapping="Wrap" Text="{Binding LoginMessage}"
+                     IsVisible="{Binding LoginMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <Border Classes="card" Padding="12,10">
+            <TextBlock Classes="dim" TextWrapping="Wrap"
+                       Text="Tip: run Star Citizen in Borderless mode so the overlay shows on top. Press F10 to switch between the game and the overlay." />
+          </Border>
+        </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
+          <!-- The org's members website. Opens in its own window: no bot needed. -->
+          <TabItem IsVisible="{Binding HasPortal}">
+            <TabItem.Header>
+              <StackPanel VerticalAlignment="Center" Width="52">
+                <TextBlock Classes="glyph" Text="◈" />
+                <TextBlock Classes="label" Text="PORTAL" />
+              </StackPanel>
+            </TabItem.Header>
+            <ScrollViewer Margin="10,8,12,12">
+              <StackPanel Spacing="12">
+                <Border Classes="card hero" Padding="16,14">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="kicker" Text="MEMBERS PORTAL" />
+                    <TextBlock Classes="big glow" Text="{Binding PortalName}" TextWrapping="Wrap" />
+                    <TextBlock Classes="dim" Text="{Binding PortalHost}" />
+                  </StackPanel>
+                </Border>
+                <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="14,11"
+                        Content="Open the portal" Command="{Binding OpenPortalCommand}" />
+                <Button Classes="link" HorizontalAlignment="Left" Content="Open in my browser instead" Command="{Binding OpenPortalInBrowserCommand}" />
+                <Border Classes="card" Padding="12,10">
+                  <TextBlock Classes="dim" TextWrapping="Wrap"
+                             Text="The portal opens in its own window on top of the game. Press Login with Discord on the site the first time; it remembers you after that. F9 hides it along with the overlay." />
+                </Border>
               </StackPanel>
             </ScrollViewer>
           </TabItem>
