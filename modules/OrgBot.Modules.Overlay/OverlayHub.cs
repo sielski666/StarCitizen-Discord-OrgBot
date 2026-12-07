@@ -89,7 +89,9 @@ public sealed class OverlayHub(
 
         try
         {
-            await SendAsync(connection, Serialize(new OverlayFrame("hello", new { userId = userId.ToString(), name = displayName })));
+            // Role ids let the overlay tell when a role you have is @mentioned.
+            var roles = orgGuild.Guild?.GetUser(userId)?.Roles.Where(r => !r.IsEveryone).Select(r => r.Id.ToString()).ToList() ?? [];
+            await SendAsync(connection, Serialize(new OverlayFrame("hello", new { userId = userId.ToString(), name = displayName, roleIds = roles })));
             var buffer = new byte[4096];
             while (socket.State == WebSocketState.Open && !ct.IsCancellationRequested)
             {

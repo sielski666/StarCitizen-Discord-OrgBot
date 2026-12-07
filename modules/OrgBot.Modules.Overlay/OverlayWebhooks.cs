@@ -1,3 +1,4 @@
+using Discord.WebSocket;
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using Discord;
@@ -42,6 +43,11 @@ public sealed partial class OverlayWebhooks(IOptionsMonitor<OverlayOptions> opti
     public async Task<ulong> SendAsync(ITextChannel channel, IGuildUser author, string content)
     {
         var client = await GetClientAsync(channel);
+        if (author.Guild is SocketGuild guild)
+        {
+            content = Mentions.Link(content, guild.Users.Select(u => (u.Id, OverlayMapping.NameOf(u), u.Username)));
+        }
+
         return await client.SendMessageAsync(
             text: content,
             username: SafeUsername(OverlayMapping.NameOf(author)),

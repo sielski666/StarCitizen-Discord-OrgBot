@@ -18,7 +18,10 @@ public sealed record OverlayMessage(
     bool IsBot,
     bool ViaOverlay,
     IReadOnlyList<string> Attachments,
-    IReadOnlyList<OverlayEmbed> Embeds);
+    IReadOnlyList<OverlayEmbed> Embeds,
+    IReadOnlyList<string>? MentionUserIds = null,
+    IReadOnlyList<string>? MentionRoleIds = null,
+    bool MentionsEveryone = false);
 
 public sealed record OverlayEmbed(string? Title, string? Description, string? Color);
 
@@ -48,12 +51,15 @@ internal static class OverlayMapping
         message.Author.Id.ToString(),
         NameOf(message.Author),
         message.Author.GetDisplayAvatarUrl(size: 64),
-        message.CleanContent,
+        message.CleanContent.Replace("\u200b", ""), // Discord.Net puts zero-width spaces in @everyone/@here
         message.Timestamp,
         message.Author.IsBot && !viaOverlay,
         viaOverlay,
         message.Attachments.Select(a => a.Url).ToList(),
-        message.Embeds.Select(e => new OverlayEmbed(e.Title, e.Description, e.Color is { } c ? c.ToString() : null)).ToList());
+        message.Embeds.Select(e => new OverlayEmbed(e.Title, e.Description, e.Color is { } c ? c.ToString() : null)).ToList(),
+        message.MentionedUserIds.Select(id => id.ToString()).ToList(),
+        message.MentionedRoleIds.Select(id => id.ToString()).ToList(),
+        message.MentionedEveryone); // true for @everyone and @here
 
     public static OverlayVoiceMember ToDto(IGuildUser user) => new(
         user.Id.ToString(),
