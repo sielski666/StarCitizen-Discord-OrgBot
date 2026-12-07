@@ -58,11 +58,14 @@ if (!T) {
       if (!el.__ob) { el.__ob = {}; touched.add(el); }
       if (!(prop in el.__ob)) el.__ob[prop] = [el.style.getPropertyValue(prop), el.style.getPropertyPriority(prop)];
       el.style.setProperty(prop, value, 'important');
+      el.__ob[prop][2] = el.style.getPropertyValue(prop);   // what ours reads back as (see restore)
     }
     function restore(el) {
       var saved = el.__ob;
       if (!saved) return;
       for (var prop in saved) {
+        // If the site has set this since (a row coloured after it was drawn), its new value stays.
+        if (el.style.getPropertyValue(prop) !== saved[prop][2]) continue;
         if (saved[prop][0]) el.style.setProperty(prop, saved[prop][0], saved[prop][1]);
         else el.style.removeProperty(prop);
       }
@@ -352,6 +355,7 @@ if (!T) {
         });
       });
       if (!list.length) return;
+      var earlier = observer ? observer.takeRecords() : [];   // the site's changes not yet seen: kept for later
       list.forEach(restore);                      // look at the site's own colours, not ours from last time
       // Read the site's own colours with our stylesheet off for a moment (nothing is drawn in between), so a
       // grey or red button isn't mistaken for one of ours.
@@ -369,6 +373,12 @@ if (!T) {
       list.forEach(function (el, i) {             // ...then write everything
         plans[i].forEach(function (p) { set(p[2] || el, p[0], p[1]); });
       });
+      // What each of ours reads back as once all are written (setting one property can change how another reads).
+      plans.forEach(function (plan, i) {
+        plan.forEach(function (p) { var t = p[2] || list[i]; if (t.__ob && t.__ob[p[0]]) t.__ob[p[0]][2] = t.style.getPropertyValue(p[0]); });
+      });
+      if (observer) observer.takeRecords();                    // our own style changes: nothing to react to
+      if (earlier.length) changed(earlier);
     }
     function queue(node) {
       pending.add(node);
@@ -400,7 +410,10 @@ if (!T) {
 
     function watch() {
       if (observer || !document.documentElement) return;
-      observer = new MutationObserver(function (changes) {
+      observer = new MutationObserver(changed);
+      observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    }
+    function changed(changes) {
         changes.forEach(function (c) {
           if (c.type === 'childList') {
             c.addedNodes.forEach(function (n) {
@@ -414,11 +427,12 @@ if (!T) {
               }
             });
           } else if (c.target.nodeType === 1) {
-            queue(c.target); // a class changed: a tab was picked, a row selected...
+            // A class or style changed: a tab was picked, a row selected, a row coloured after it was drawn...
+            // A row's change rescans the row, so its cells get their strip again.
+            var t = c.target;
+            queue(t.closest && t.closest('tr, [role="row"]') || t);
           }
         });
-      });
-      observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     }
 
     return {
