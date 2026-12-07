@@ -32,8 +32,7 @@ switched off on its own, and the rest of the bot keeps running.
 │   └── OrgBot.Modules.Overlay/   add-on: backend for the in-game overlay app
 ├── tests/OrgBot.Tests/
 ├── docs/                       first run, hosting, Fly.io
-├── Dockerfile, fly.toml        container and Fly.io settings
-└── legacy/python-bot/          the old Python bot, kept for reference (not built or run)
+└── Dockerfile, fly.toml        container and Fly.io settings
 ```
 
 ## How members use it
@@ -261,4 +260,5 @@ in its repository.
 Everything from the Python bot has been carried over as add-ons, each of which can be switched off:
 jobs and event jobs with attendance, the treasury, IOUs (bonds), accounts with reputation, levels, tiers and tier roles,
 stocks with cash-outs, and the setup check (Admin → **Health check** → **Fix it for me**). The overlay app is new.
-The Python bot itself is kept in [`legacy/python-bot/`](legacy/python-bot/README.md) for reference.
+The Python bot itself is kept, with its history, in
+[StarCitizen-Discord-OrgBot-Python](https://github.com/sielski666/StarCitizen-Discord-OrgBot-Python).

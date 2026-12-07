@@ -10,7 +10,6 @@ publish/
 .git/
 .github/
 tests/
-legacy/
 docs/
 **/*.db
 .env*

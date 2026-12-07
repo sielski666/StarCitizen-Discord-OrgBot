@@ -2,11 +2,7 @@ name: C# bot - build and test
 
 on:
   push:
-    paths-ignore:
-      - 'legacy/**'
   pull_request:
-    paths-ignore:
-      - 'legacy/**'
   workflow_dispatch:
 
 permissions:
