@@ -1,0 +1,25 @@
+**/bin/
+**/obj/
+csharp/artifacts/
+csharp/publish/
+**/appsettings.Local.json
+**/*.user
+csharp/.vs/
+csharp/.idea/
+csharp/src/OrgBot.Overlay/
+csharp/src/OrgBot.Overlay.Client/
+csharp/tests/
+
+# The older Python bot and the website are not part of the C# bot
+bot.py
+cogs/
+services/
+scripts/
+tests/
+website/
+assets/
+docs/
+.github/
+.git/
+.env*
+**/__pycache__/

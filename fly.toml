@@ -1,5 +1,5 @@
-# Fly.io settings for the org bot. Deploy from this folder (csharp/); step by step in docs/FLY.md.
-# The bot token and client secret are NOT in here: they go in with `fly secrets set` (see docs/FLY.md).
+# Fly.io settings for the org bot. Deploy from the repository root (or Fly.io's "Launch from GitHub"); step by step in csharp/docs/FLY.md.
+# The bot token and client secret are NOT in here: they go in with `fly secrets set` (see csharp/docs/FLY.md).
 
 app = "ghosted-legion-orgbot"   # your app's name: it must be unique on Fly.io, and it is your bot address below
 primary_region = "lhr"          # London
