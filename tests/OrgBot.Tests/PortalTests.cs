@@ -1,0 +1,101 @@
+using Discord;
+using OrgBot.Abstractions.Settings;
+using OrgBot.Modules.Portal;
+
+namespace OrgBot.Tests;
+
+public sealed class PortalTests
+{
+    private sealed class MemorySettings : IAddonSettings
+    {
+        public Dictionary<string, string> Values { get; } = [];
+
+        public Task<string?> GetAsync(string addonId, string key, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Values.GetValueOrDefault($"{addonId}/{key}"));
+
+        public Task SetAsync(string addonId, string key, string? value, CancellationToken cancellationToken = default)
+        {
+            if (value is null)
+            {
+                Values.Remove($"{addonId}/{key}");
+            }
+            else
+            {
+                Values[$"{addonId}/{key}"] = value;
+            }
+
+            return Task.CompletedTask;
+        }
+    }
+
+    private static PortalAccess Access(MemorySettings settings, string name = "ArmorEx Members Portal", string url = "https://armorex.org/members/") =>
+        new(settings, new FixedOptions<PortalOptions>(new PortalOptions { Name = name, Url = url }));
+
+    [Theory]
+    [InlineData("https://armorex.org/members/", "https://armorex.org/members/")]
+    [InlineData("armorex.org/members", "https://armorex.org/members")]
+    [InlineData("  https://armorex.org  ", "https://armorex.org/")]
+    public void Accepts_https_addresses(string input, string expected)
+    {
+        Assert.True(PortalAccess.TryNormalize(input, out var url));
+        Assert.Equal(expected, url);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("http://armorex.org/members/")] // logins must not travel unencrypted
+    [InlineData("javascript:alert(1)")]
+    [InlineData("https://localhost/")]
+    [InlineData("https://user:pass@armorex.org/")]
+    [InlineData("not a website")]
+    public void Refuses_anything_else(string input) => Assert.False(PortalAccess.TryNormalize(input, out _));
+
+    [Fact]
+    public async Task Uses_appsettings_until_an_admin_picks_another_portal_then_resets()
+    {
+        var settings = new MemorySettings();
+        var portal = Access(settings);
+        Assert.Equal(new PortalLink("ArmorEx Members Portal", "https://armorex.org/members/"), await portal.GetAsync());
+
+        await portal.SetAsync("Our wiki", "https://wiki.example.org/");
+        Assert.Equal(new PortalLink("Our wiki", "https://wiki.example.org/"), await portal.GetAsync());
+
+        await portal.ResetAsync();
+        Assert.Equal("https://armorex.org/members/", (await portal.GetAsync()).Url);
+    }
+
+    [Fact]
+    public async Task No_portal_when_nothing_is_set()
+    {
+        var link = await Access(new MemorySettings(), name: "", url: "").GetAsync();
+        Assert.False(link.IsSet);
+        Assert.Equal(PortalAccess.DefaultName, link.Name);
+        Assert.Empty(PortalViews.Home(link).Components.Components);
+    }
+
+    [Fact]
+    public void Names_are_trimmed_and_never_empty()
+    {
+        Assert.Equal(PortalAccess.DefaultName, PortalAccess.CleanName("   "));
+        Assert.Equal(PortalAccess.MaxNameLength, PortalAccess.CleanName(new string('x', 100)).Length);
+    }
+
+    [Fact]
+    public void Member_page_has_a_link_button_to_the_portal()
+    {
+        var page = PortalViews.Home(new PortalLink("ArmorEx Members Portal", "https://armorex.org/members/"));
+        var button = Assert.IsType<ButtonComponent>(Assert.Single(page.Components.Components.SelectMany(r => ((ActionRowComponent)r).Components)));
+        Assert.Equal(ButtonStyle.Link, button.Style);
+        Assert.Equal("https://armorex.org/members/", button.Url);
+        Assert.Contains("armorex.org", page.Embed.Description);
+    }
+
+    [Fact]
+    public void Settings_page_has_change_and_reset_buttons()
+    {
+        var ids = PortalViews.Settings(new PortalLink("X", "https://armorex.org/"))
+            .Components.Components.SelectMany(r => ((ActionRowComponent)r).Components).OfType<ButtonComponent>()
+            .Select(b => b.CustomId).Where(id => id is not null).ToList();
+        Assert.Equal(["portal:edit", "portal:reset"], ids);
+    }
+}

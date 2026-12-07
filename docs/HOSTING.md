@@ -114,7 +114,7 @@ Create a DNS **A record**, for example `orgbot.yourdomain.com`, pointing to the 
 
 ### B2. Put the bot on the server
 
-On your PC (or the server, if it has the .NET 10 SDK), in the `csharp` folder:
+On your PC (or the server, if it has the .NET 10 SDK), in the repository's top folder:
 
 ```bash
 RID=linux-x64 ./publish.sh publish

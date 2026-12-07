@@ -5,7 +5,8 @@ About 20–30 minutes. Tick each box as you go. More detail on any step: [HOSTIN
 ## You need
 
 - [ ] `OrgBot-win-x64.zip`: the bot, with Cloudflare's tunnel program (`cloudflared.exe`) included.
-- [ ] `OrgBotOverlay-win-x64.zip`: the overlay app.
+- [ ] `OrgBotOverlay-win-x64.zip`: the overlay app (built from its own repository,
+      [StarCitizen-Overlay](https://github.com/sielski666/StarCitizen-Overlay)).
 - [ ] The bot token (Developer Portal → The Operator → **Bot** → **Reset Token** if you don't have it saved).
 
 > Only one copy of the bot may run at a time. The copy that ran in the Claude session has already stopped.

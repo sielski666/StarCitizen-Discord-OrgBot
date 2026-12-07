@@ -1,8 +1,0 @@
-bin/
-obj/
-artifacts/
-publish/
-*.user
-.vs/
-.idea/
-appsettings.Local.json

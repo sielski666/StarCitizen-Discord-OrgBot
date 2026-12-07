@@ -1,3 +1,13 @@
+# .NET build output
+bin/
+obj/
+artifacts/
+publish/
+*.user
+.vs/
+.idea/
+appsettings.Local.json
+
 # Secrets
 .env
 

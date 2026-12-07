@@ -17,7 +17,7 @@ and a 1 GB volume. Check <https://fly.io/docs/about/pricing/> for the current pr
    pick a different one) → **Save Changes**.
 2. On fly.io: **Launch an app** → **Launch from GitHub** → pick `sielski666/StarCitizen-Discord-OrgBot`.
 3. Check its settings before deploying:
-   - **Branch:** `claude/star-citizen-discord-overlay-vtr737` (the C# bot isn't on `main` yet).
+   - **Branch:** `main`.
    - **App name:** `ghosted-legion-orgbot`. If you change it, change the Redirect in step 1 to match, and add an
      environment variable `ORGBOT_Auth__RedirectUri` = `https://<your name>.fly.dev/auth/callback`.
    - **Region:** London (lhr). **Memory:** 512 MB. One machine.
@@ -32,8 +32,8 @@ and a 1 GB volume. Check <https://fly.io/docs/about/pricing/> for the current pr
 ## Way 2: From your PC with the Fly command-line tool
 
 1. In **PowerShell**: `iwr https://fly.io/install.ps1 -useb | iex`, reopen PowerShell, then `fly auth login`.
-2. Download the branch `claude/star-citizen-discord-overlay-vtr737` from GitHub (**Code** → **Download ZIP**), unzip
-   it, and `cd` into the unzipped folder (the top folder, the one with `fly.toml` in it).
+2. Download the repository from GitHub (**Code** → **Download ZIP**), unzip it, and `cd` into the unzipped folder
+   (the top folder, the one with `fly.toml` in it).
 3. Create the app and its storage (if the name is taken, change it in `fly.toml` in two places: `app = "…"` and the
    `ORGBOT_Auth__RedirectUri` line):
 

@@ -2,13 +2,11 @@ name: C# bot - build and test
 
 on:
   push:
-    paths:
-      - 'csharp/**'
-      - '.github/workflows/csharp-bot.yml'
+    paths-ignore:
+      - 'legacy/**'
   pull_request:
-    paths:
-      - 'csharp/**'
-      - '.github/workflows/csharp-bot.yml'
+    paths-ignore:
+      - 'legacy/**'
   workflow_dispatch:
 
 permissions:
@@ -17,9 +15,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: csharp
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,7 +22,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          global-json-file: csharp/global.json
+          global-json-file: global.json
 
       - name: Build
         run: dotnet build -c Release

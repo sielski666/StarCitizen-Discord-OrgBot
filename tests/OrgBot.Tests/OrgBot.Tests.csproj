@@ -18,8 +18,6 @@
     <ProjectReference Include="..\..\modules\OrgBot.Modules.Bonds\OrgBot.Modules.Bonds.csproj" />
     <ProjectReference Include="..\..\modules\OrgBot.Modules.Stocks\OrgBot.Modules.Stocks.csproj" />
     <ProjectReference Include="..\..\modules\OrgBot.Modules.Portal\OrgBot.Modules.Portal.csproj" />
-    <ProjectReference Include="..\..\src\OrgBot.Overlay.Client\OrgBot.Overlay.Client.csproj" />
-    <ProjectReference Include="..\..\src\OrgBot.Overlay\OrgBot.Overlay.csproj" />
   </ItemGroup>
 
   <ItemGroup>
